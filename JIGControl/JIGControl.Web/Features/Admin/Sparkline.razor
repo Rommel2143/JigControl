@@ -1,0 +1,20 @@
+@* Tiny trend line for a KPI card (no axes); the last point is marked. *@
+@if (Values.Count >= 2)
+{
+    var min = Values.Min();
+    var span = Math.Max(1, Values.Max() - min);
+    var pts = Values.Select((v, i) => (X: i * (W - 4) / (double)(Values.Count - 1) + 2, Y: H - 3 - (v - min) * (H - 6) / (double)span)).ToList();
+    <svg class="viz sparkline" viewBox="0 0 @W @H" preserveAspectRatio="none" role="img" aria-label="@AriaLabel">
+        <polyline points="@string.Join(" ", pts.Select(p => $"{F(p.X)},{F(p.Y)}"))" class="line" />
+        <circle cx="@F(pts[^1].X)" cy="@F(pts[^1].Y)" r="2.5" class="dot" />
+    </svg>
+}
+
+@code {
+    [Parameter, EditorRequired] public List<int> Values { get; set; } = [];
+    [Parameter] public string AriaLabel { get; set; } = "";
+
+    private const int W = 120, H = 32;
+
+    private static string F(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}

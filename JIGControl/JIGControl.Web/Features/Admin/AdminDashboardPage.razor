@@ -27,10 +27,40 @@
 }
 else
 {
+    <div class="hero-row">
+        <FluentCard Class="hero">
+            <ProgressRing Percentage="all.Percentage" Caption="@($"{all.Scanned} of {all.Total} scanned")" />
+            <div class="hero-text">
+                <div class="kpi-label">@Lookups.Months[month - 1] @year inventory</div>
+                <div class="hero-pace @Pace.Css">
+                    <FluentIcon Value="@Pace.Icon" Color="Color.Custom" CustomColor="currentColor" />
+                    <span>@Pace.Label</span>
+                </div>
+                <div class="muted">@Pace.Detail</div>
+                <div class="hero-stats">
+                    <div><span class="hero-num">@all.Missing</span><span class="muted">missing</span></div>
+                    <div><span class="hero-num">@coverage.Count(c => c.Total > 0 && c.Missing == 0)/@coverage.Count(c => c.Total > 0)</span><span class="muted">sections complete</span></div>
+                    @if (IsCurrentMonth)
+                    {
+                        <div><span class="hero-num">@DaysLeft</span><span class="muted">days left</span></div>
+                    }
+                </div>
+            </div>
+        </FluentCard>
+        <FluentCard>
+            <h2 class="card-title">Inventory progress <span class="muted">· JIGs scanned so far vs expected · hover a day</span></h2>
+            <BurnUpChart Year="year" Month="month" Days="data.Days" Expected="all.Total" />
+        </FluentCard>
+    </div>
+
     <div class="kpi-row">
         <FluentCard Class="kpi">
             <div class="kpi-label">JIGs in master list</div>
-            <div class="kpi-value">@data.Sections.Sum(s => s.MasterTotal)</div>
+            <div class="kpi-spark">
+                <div class="kpi-value">@data.Sections.Sum(s => s.MasterTotal)</div>
+                <Sparkline Values="@data.Year.Select(m => m.MasterTotal).ToList()" AriaLabel="@($"Master list size by month, {year}")" />
+            </div>
+            <div class="muted">month-end size, @year</div>
         </FluentCard>
         <FluentCard Class="kpi">
             <div class="kpi-label">Scanned of @all.Total expected · @all.Percentage%</div>
@@ -50,6 +80,44 @@ else
         <FluentCard Class="kpi">
             <div class="kpi-label">Scans · @data.Scanners.Count active scanner@(data.Scanners.Count == 1 ? "" : "s")</div>
             <div class="kpi-value">@data.Days.Sum(d => d.Scans)</div>
+        </FluentCard>
+    </div>
+
+    <div class="two-col two-col-wide" style="margin-top:16px">
+        <FluentCard>
+            <h2 class="card-title">Coverage by month <span class="muted">· @year · click a month to open it</span></h2>
+            <MonthColumnsChart Year="year" Months="data.Year" Selected="month" OnSelect="SelectMonthAsync" />
+        </FluentCard>
+        <FluentCard>
+            <h2 class="card-title">Top scanners <span class="muted">· @Lookups.Months[month - 1]</span></h2>
+            @if (data.Scanners.Count == 0)
+            {
+                <p class="muted">No scans this month.</p>
+            }
+            else
+            {
+                var top = data.Scanners.Take(7).ToList();
+                var others = data.Scanners.Skip(7).Sum(s => s.Scans);
+                var maxScans = data.Scanners.Max(s => s.Scans);
+                <div class="rank-list">
+                    @foreach (var s in top)
+                    {
+                        <div class="rank-row" title="@($"{s.User}: {s.Scans} scans, last {s.LastScan:MMM d HH:mm}")">
+                            <span class="rank-label">@s.User</span>
+                            <div class="rank-track"><div class="rank-fill" style="width:@Pct(s.Scans * 100.0 / maxScans)%"></div></div>
+                            <span class="rank-value">@s.Scans</span>
+                        </div>
+                    }
+                    @if (others > 0)
+                    {
+                        <div class="rank-row muted">
+                            <span class="rank-label">@(data.Scanners.Count - 7) others</span>
+                            <div class="rank-track"></div>
+                            <span class="rank-value">@others</span>
+                        </div>
+                    }
+                </div>
+            }
         </FluentCard>
     </div>
 
@@ -96,52 +164,12 @@ else
 
     <div class="two-col" style="margin-top:16px">
         <FluentCard>
-            <h2 class="card-title">Scans per day <span class="muted">· @Lookups.Months[month - 1]</span></h2>
-            @if (data.Days.Count == 0)
-            {
-                <p class="muted">No scans this month.</p>
-            }
-            else
-            {
-                var max = data.Days.Max(d => d.Scans);
-                <div class="day-chart">
-                    @for (var d = 1; d <= DateTime.DaysInMonth(year, month); d++)
-                    {
-                        var day = new DateTime(year, month, d);
-                        var n = data.Days.FirstOrDefault(x => x.Day == day)?.Scans ?? 0;
-                        <div class="day-col" title="@($"{day:ddd MMM d}: {n} scan{(n == 1 ? "" : "s")}")">
-                            <div class="day-bar" style="height:@Pct(max == 0 ? 0 : n * 100.0 / max)%"></div>
-                            <div class="day-label">@(d == 1 || d % 5 == 0 ? d.ToString() : "")</div>
-                        </div>
-                    }
-                </div>
-            }
-        </FluentCard>
-        <FluentCard>
-            <h2 class="card-title">Scanners <span class="muted">· @Lookups.Months[month - 1]</span></h2>
-            @if (data.Scanners.Count == 0)
-            {
-                <p class="muted">No scans this month.</p>
-            }
-            else
-            {
-                <FluentDataGrid Items="data.Scanners.AsQueryable()" ShowHover="true">
-                    <PropertyColumn Property="@(s => s.User)" Title="User" Sortable="true" />
-                    <PropertyColumn Property="@(s => s.Scans)" Title="Scans" Sortable="true" Align="Align.End" IsDefaultSortColumn="true" InitialSortDirection="SortDirection.Descending" />
-                    <PropertyColumn Property="@(s => s.LastScan)" Title="Last scan" Format="MMM d HH:mm" Sortable="true" />
-                </FluentDataGrid>
-            }
-        </FluentCard>
-    </div>
-
-    <div class="two-col" style="margin-top:16px">
-        <FluentCard>
             <h2 class="card-title">Scan results by status <span class="muted">· @Lookups.Months[month - 1]</span></h2>
-            @LabelBars(data.ScanStatuses, "No scans this month.")
+            <DonutChart Items="data.ScanStatuses" Center="scans" Empty="No scans this month." />
         </FluentCard>
         <FluentCard>
             <h2 class="card-title">Master list by JIG status <span class="muted">· now</span></h2>
-            @LabelBars(data.JigStatuses, "No JIGs.")
+            <DonutChart Items="data.JigStatuses" Center="JIGs" Empty="No JIGs." />
         </FluentCard>
     </div>
 }
@@ -177,22 +205,33 @@ else
         </div>
     };
 
-    private static RenderFragment LabelBars(List<LabelCount> items, string empty) => __builder =>
+    private async Task SelectMonthAsync(int m)
     {
-        if (items.Count == 0)
+        month = m;
+        await LoadAsync();
+    }
+
+    private sealed record PaceInfo(string Label, string Detail, string Css, Icon Icon);
+
+    /// Headline status: done, on pace, behind (projected from the average scans per day so far), or the final result.
+    private PaceInfo Pace
+    {
+        get
         {
-            <p class="muted">@empty</p>
-            return;
+            var end = new DateTime(year, month, DateTime.DaysInMonth(year, month));
+            if (all.Total == 0) return new("No JIGs expected", "Nothing was in the master list by the 1st.", "pace-neutral", new Icons.Regular.Size20.Info());
+            if (all.Missing == 0) return new("Complete", $"All {all.Total} JIGs scanned.", "pace-good", new Icons.Filled.Size20.CheckmarkCircle());
+            if (!IsCurrentMonth)
+                return new DateTime(year, month, 1) > DateTime.Now
+                    ? new("Not started", "This month has not begun.", "pace-neutral", new Icons.Regular.Size20.Clock())
+                    : new("Closed incomplete", $"{all.Missing} JIGs were never scanned in {Lookups.Months[month - 1]}.", "pace-bad", new Icons.Filled.Size20.ErrorCircle());
+
+            var rate = all.Scanned / (double)DateTime.Now.Day;
+            if (rate == 0) return new("No scans yet", $"{all.Missing} JIGs to scan by {end:MMM d}.", "pace-warn", new Icons.Filled.Size20.Warning());
+            var finish = DateTime.Today.AddDays(Math.Ceiling(all.Missing / rate));
+            if (finish <= end) return new($"On pace to finish by {finish:MMM d}", $"About {rate:0.#} JIGs scanned per day so far.", "pace-good", new Icons.Filled.Size20.CheckmarkCircle());
+            var left = all.Missing - (int)Math.Round(rate * DaysLeft);
+            return new("Behind pace", $"At {rate:0.#} JIGs a day, about {left} will still be missing on {end:MMM d}.", "pace-warn", new Icons.Filled.Size20.Warning());
         }
-        var total = items.Sum(i => i.Count);
-        foreach (var i in items)
-        {
-            var pct = total == 0 ? 0 : Math.Round(i.Count * 100.0 / total, 1);
-            <div class="bar-row bar-row-compact" title="@($"{pct}%")">
-                <span class="bar-label">@i.Label</span>
-                <div class="bar-track"><div class="bar-fill" style="width:@Pct(pct)%"></div></div>
-                <span class="bar-value">@i.Count</span>
-            </div>
-        }
-    };
+    }
 }

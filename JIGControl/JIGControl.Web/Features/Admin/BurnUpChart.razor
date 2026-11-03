@@ -1,0 +1,118 @@
+@* Cumulative JIGs scanned through the month against the expected total (one count axis).
+   Hover anywhere over a day for its numbers. *@
+<div class="viz chart-wrap" @onpointerleave="@(() => hover = null)">
+    <svg viewBox="0 0 @W @H" role="img" aria-label="@($"Cumulative scans in {Lookups.Months[Month - 1]} against {Expected} expected")">
+        @foreach (var t in ticks)
+        {
+            <g>
+                <line x1="@L" x2="@(W - Rt)" y1="@F(Y(t))" y2="@F(Y(t))" class="grid" />
+                <text x="@(L - 6)" y="@F(Y(t) + 4)" class="axis" text-anchor="end">@t</text>
+            </g>
+        }
+        @for (var d = 1; d <= days; d++)
+        {
+            if (d == 1 || d % 5 == 0)
+            {
+                <g><text x="@F(X(d))" y="@(H - 8)" class="axis" text-anchor="middle">@d</text></g>
+            }
+        }
+
+        @if (Expected > 0)
+        {
+            <g>
+                <line x1="@L" x2="@(W - Rt)" y1="@F(Y(Expected))" y2="@F(Y(Expected))" class="target" />
+                <text x="@(W - Rt)" y="@F(Y(Expected) - 6)" class="axis-strong" text-anchor="end">Expected @Expected</text>
+            </g>
+        }
+
+        @if (shown > 0)
+        {
+            <path d="@AreaPath()" class="area" />
+            <path d="@LinePath()" class="line" />
+            <circle cx="@F(X(shown))" cy="@F(Y(cum[shown]))" r="4" class="dot" />
+        }
+
+        @if (hover is int h)
+        {
+            <line x1="@F(X(h))" x2="@F(X(h))" y1="@T" y2="@(H - B)" class="crosshair" />
+            @if (h <= shown)
+            {
+                <circle cx="@F(X(h))" cy="@F(Y(cum[h]))" r="5" class="dot" />
+            }
+        }
+
+        @* Hit targets: one full-height column per day, wider than the marks. *@
+        @for (var d = 1; d <= days; d++)
+        {
+            var day = d;
+            <rect x="@F(X(d) - Step / 2)" y="@T" width="@F(Step)" height="@(H - T - B)" class="hit"
+                  @onpointerover="@(() => hover = day)" />
+        }
+    </svg>
+
+    @if (hover is int hd)
+    {
+        var date = new DateTime(Year, Month, hd);
+        <div class="viz-tip" style="left:@F(X(hd) / W * 100)%">
+            <strong>@date.ToString("ddd, MMM d")</strong>
+            @if (hd <= shown)
+            {
+                <span>@perDay[hd] scanned that day</span>
+                <span>@cum[hd] of @Expected so far · @(Expected == 0 ? 0 : Math.Round(cum[hd] * 100.0 / Expected, 1))%</span>
+            }
+            else
+            {
+                <span class="muted">Not yet</span>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter, EditorRequired] public int Month { get; set; }
+    [Parameter, EditorRequired] public List<DayActivity> Days { get; set; } = [];
+    [Parameter] public int Expected { get; set; }
+
+    private const int W = 640, H = 240, L = 44, Rt = 12, T = 18, B = 26;
+    private int days, shown, max;
+    private int[] perDay = [], cum = [];
+    private int[] ticks = [];
+    private int? hover;
+
+    private double Step => (W - L - Rt) / (double)Math.Max(1, days - 1);
+    private double X(int d) => L + (d - 1) * Step;
+    private double Y(int v) => H - B - (max == 0 ? 0 : v * (H - T - B) / (double)max);
+
+    protected override void OnParametersSet()
+    {
+        days = DateTime.DaysInMonth(Year, Month);
+        var now = DateTime.Now;
+        // Past months show every day; the current month stops at today; future months show nothing.
+        shown = Year == now.Year && Month == now.Month ? now.Day
+              : new DateTime(Year, Month, 1) > now ? 0 : days;
+        perDay = new int[days + 1];
+        foreach (var d in Days) if (d.Day.Year == Year && d.Day.Month == Month) perDay[d.Day.Day] = d.Scans;
+        cum = new int[days + 1];
+        for (var d = 1; d <= days; d++) cum[d] = cum[d - 1] + perDay[d];
+        (max, ticks) = NiceAxis(Math.Max(Expected, cum[days]));
+    }
+
+    private string LinePath() =>
+        "M" + string.Join(" L", Enumerable.Range(1, shown).Select(d => $"{F(X(d))},{F(Y(cum[d]))}"));
+
+    private string AreaPath() => $"{LinePath()} L{F(X(shown))},{F(Y(0))} L{F(X(1))},{F(Y(0))} Z";
+
+    /// Round axis maximum and 4-5 evenly spaced ticks.
+    internal static (int Max, int[] Ticks) NiceAxis(int value)
+    {
+        if (value <= 0) return (1, [0, 1]);
+        var raw = value / 4.0;
+        var mag = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        var step = (int)Math.Max(1, new[] { 1, 2, 2.5, 5, 10 }.Select(m => m * mag).First(s => s >= raw));
+        var top = (int)Math.Ceiling(value / (double)step) * step;
+        return (top, Enumerable.Range(0, top / step + 1).Select(i => i * step).ToArray());
+    }
+
+    private static string F(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}

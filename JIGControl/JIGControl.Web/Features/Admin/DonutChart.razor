@@ -1,0 +1,74 @@
+@* Part-to-whole for a handful of JIG statuses. Each status keeps the same color in every chart;
+   the legend always shows label, count and share, so color never carries the meaning alone. *@
+@if (Items.Count == 0 || total == 0)
+{
+    <p class="muted">@Empty</p>
+}
+else
+{
+    <div class="viz donut" @onpointerleave="@(() => hover = null)">
+        <svg viewBox="0 0 160 160" role="img" aria-label="@AriaLabel">
+            @foreach (var s in segments)
+            {
+                var label = s.Label;
+                <circle cx="80" cy="80" r="@R" class="@($"donut-seg {s.Slot}{(hover is not null && hover != label ? " dim" : "")}")"
+                        transform="rotate(-90 80 80)"
+                        stroke-dasharray="@($"{F(s.Length)} {F(Circumference)}")" stroke-dashoffset="@F(-s.Start)"
+                        @onpointerover="@(() => hover = label)" />
+            }
+            @{ var focus = segments.FirstOrDefault(s => s.Label == hover); }
+            <text x="80" y="80" class="ring-value" text-anchor="middle">@(focus?.Count ?? total)</text>
+            <text x="80" y="102" class="ring-caption" text-anchor="middle">@(focus is null ? Center : $"{focus.Label} · {focus.Pct}%")</text>
+        </svg>
+        <ul class="legend">
+            @foreach (var s in segments)
+            {
+                var label = s.Label;
+                <li class="@(hover is not null && hover != label ? "dim" : "")" @onpointerover="@(() => hover = label)">
+                    <span class="swatch @s.Slot"></span>
+                    <span class="legend-label">@s.Label</span>
+                    <span class="legend-value">@s.Count</span>
+                    <span class="legend-pct">@s.Pct%</span>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public List<LabelCount> Items { get; set; } = [];
+    [Parameter] public string Center { get; set; } = "total";
+    [Parameter] public string Empty { get; set; } = "No data.";
+
+    private const double R = 62, Gap = 2;
+    private static double Circumference => 2 * Math.PI * R;
+    private int total;
+    private string? hover;
+    private List<Segment> segments = [];
+
+    private sealed record Segment(string Label, int Count, double Pct, string Slot, double Start, double Length);
+
+    private string AriaLabel => string.Join(", ", segments.Select(s => $"{s.Label} {s.Count}"));
+
+    protected override void OnParametersSet()
+    {
+        total = Items.Sum(i => i.Count);
+        segments = [];
+        var start = 0.0;
+        // Fixed status order (not by size) so a status keeps its place and color.
+        foreach (var i in Items.OrderBy(i => Order(i.Label)))
+        {
+            var len = total == 0 ? 0 : i.Count * Circumference / total;
+            var gap = Items.Count > 1 ? Gap : 0;
+            segments.Add(new Segment(i.Label, i.Count, Math.Round(i.Count * 100.0 / Math.Max(1, total), 1), Slot(i.Label), start, Math.Max(0, len - gap)));
+            start += len;
+        }
+    }
+
+    private static int Order(string label) => Array.IndexOf(Lookups.JigStatuses, label) is var i and >= 0 ? i : 99;
+
+    /// Categorical slot per JIG status (Lookups.JigStatuses order); anything else is neutral gray.
+    internal static string Slot(string label) => Order(label) is var i and < 99 ? $"s{i + 1}" : "s-other";
+
+    private static string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}

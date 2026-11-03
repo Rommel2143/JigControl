@@ -1,6 +1,9 @@
 ﻿@inherits LayoutComponentBase
 
-<FluentDesignTheme StorageName="jig-theme" OfficeColor="OfficeColor.Excel" />
+@* StorageName keeps the chosen mode in the browser's localStorage. *@
+<FluentDesignTheme @bind-Mode="mode" StorageName="jig-theme" OfficeColor="OfficeColor.Excel" />
+@* Must render before the header's FluentMenu (it checks for the provider when it initializes). *@
+<FluentMenuProvider />
 
 <div class="app-shell">
     <header class="app-header">
@@ -8,16 +11,27 @@
             <span class="waffle"><FluentIcon Value="@(new Icons.Regular.Size20.Grid())" Color="Color.Custom" CustomColor="#fff" /></span>
             <span class="app-name">JIG Control</span>
         </div>
-        <AuthorizeView>
-            <div class="app-user">
+        <div class="app-user">
+            <FluentButton Id="theme-btn" Appearance="Appearance.Stealth" Title="@($"Theme: {mode}")"
+                          IconStart="@(ModeIcon(mode).WithColor("#fff"))" OnClick="@(() => themeMenu = !themeMenu)" />
+            <FluentMenu Anchor="theme-btn" @bind-Open="themeMenu" HorizontalPosition="HorizontalPosition.Left">
+                @foreach (var m in modes)
+                {
+                    <FluentMenuItem Role="MenuItemRole.MenuItemRadio" Checked="@(mode == m)" OnClick="@(() => mode = m)">
+                        <span slot="start"><FluentIcon Value="@ModeIcon(m)" Color="Color.Neutral" /></span>
+                        @m
+                    </FluentMenuItem>
+                }
+            </FluentMenu>
+            <AuthorizeView>
                 <FluentPersona Name="@context.User.DisplayName()" ImageSize="28px" Initials="@Initials(context.User.DisplayName())" />
                 <form method="post" action="/logout">
                     <AntiforgeryToken />
                     <FluentButton Type="ButtonType.Submit" Appearance="Appearance.Stealth" Title="Sign out"
                                   IconStart="@(new Icons.Regular.Size20.SignOut().WithColor("#fff"))" />
                 </form>
-            </div>
-        </AuthorizeView>
+            </AuthorizeView>
+        </div>
     </header>
 
     <div class="app-body">
@@ -53,6 +67,17 @@
 </div>
 
 @code {
+    private static readonly DesignThemeModes[] modes = [DesignThemeModes.System, DesignThemeModes.Light, DesignThemeModes.Dark];
+    private DesignThemeModes mode = DesignThemeModes.System;
+    private bool themeMenu;
+
+    private static Icon ModeIcon(DesignThemeModes m) => m switch
+    {
+        DesignThemeModes.Light => new Icons.Regular.Size20.WeatherSunny(),
+        DesignThemeModes.Dark => new Icons.Regular.Size20.WeatherMoon(),
+        _ => new Icons.Regular.Size20.Desktop(),
+    };
+
     private static string Initials(string name) =>
         string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
 }

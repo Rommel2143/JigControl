@@ -8,6 +8,13 @@ public sealed record ScannerActivity(string User, int Scans, DateTime LastScan);
 public sealed record DayActivity(DateTime Day, int Scans);
 public sealed record LabelCount(string Label, int Count);
 
+/// One month of the year trend. Expected/Scanned use the shared rule (JIG existed by the 1st);
+/// MasterTotal is the master list size at the end of the month.
+public sealed record MonthTrend(int Month, int Expected, int Scanned, int MasterTotal)
+{
+    public double Percentage => Expected == 0 ? 0 : Math.Round(Scanned * 100.0 / Expected, 1);
+}
+
 /// Plant-wide numbers for the admin dashboard that the section pages don't already provide.
 /// Coverage/missing per section comes from MissingBySectionHandler so it matches the Missing page.
 public sealed record AdminActivity(
@@ -15,7 +22,8 @@ public sealed record AdminActivity(
     List<ScannerActivity> Scanners,
     List<DayActivity> Days,
     List<LabelCount> JigStatuses,
-    List<LabelCount> ScanStatuses);
+    List<LabelCount> ScanStatuses,
+    List<MonthTrend> Year);
 
 public sealed class AdminDashboardHandler(IDbConnectionFactory db)
 {
@@ -62,6 +70,29 @@ public sealed class AdminDashboardHandler(IDbConnectionFactory db)
             GROUP BY inventory_status ORDER BY count DESC
             """, p);
 
+        // Year trend: JIGs added per day (for expected and master totals) and scans per month.
+        var added = (await con.QueryAsync<(DateTime Day, long Count)>("""
+            SELECT DATE(timestamp) AS day, COUNT(*) AS count FROM jig_masterlist
+            WHERE timestamp IS NOT NULL GROUP BY DATE(timestamp)
+            """, p)).ToList();
+        var scannedByMonth = (await con.QueryAsync<(int Month, long Scanned)>("""
+            SELECT ji.scan_month AS month, COUNT(DISTINCT ji.jig_id) AS scanned
+            FROM jig_inventory ji
+            JOIN jig_masterlist jm ON jm.jig_id = ji.jig_id
+            WHERE ji.scan_year = @year
+              AND DATE(jm.timestamp) <= DATE_ADD(MAKEDATE(@year, 1), INTERVAL ji.scan_month - 1 MONTH)
+            GROUP BY ji.scan_month
+            """, p)).ToDictionary(r => r.Month, r => (int)r.Scanned);
+        var lastMonth = year < DateTime.Now.Year ? 12 : year == DateTime.Now.Year ? DateTime.Now.Month : 0;
+        var trend = Enumerable.Range(1, lastMonth).Select(m =>
+        {
+            var first = new DateTime(year, m, 1);
+            return new MonthTrend(m,
+                (int)added.Where(a => a.Day <= first).Sum(a => a.Count),
+                scannedByMonth.GetValueOrDefault(m),
+                (int)added.Where(a => a.Day < first.AddMonths(1)).Sum(a => a.Count));
+        }).ToList();
+
         static List<LabelCount> Labels(IEnumerable<(string? Label, long Count)> rows) =>
             rows.Select(r => new LabelCount(string.IsNullOrWhiteSpace(r.Label) ? "No status" : r.Label, (int)r.Count)).ToList();
 
@@ -70,6 +101,7 @@ public sealed class AdminDashboardHandler(IDbConnectionFactory db)
             scanners.Select(s => new ScannerActivity(s.User, (int)s.Scans, s.LastScan)).ToList(),
             days.Select(d => new DayActivity(d.Day, (int)d.Scans)).ToList(),
             Labels(jigStatuses),
-            Labels(scanStatuses));
+            Labels(scanStatuses),
+            trend);
     }
 }

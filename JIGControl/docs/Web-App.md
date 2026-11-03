@@ -1,7 +1,7 @@
 # JIGControl.Web (Blazor)
 Back: [[INDEX]]
 
-Web version of the WinForms app. **Blazor Server, .NET 10, Vertical Slice Architecture, Dapper + MySqlConnector, Fluent UI Blazor 4.14 (Office look, `OfficeColor.Excel` theme)**. Same database as WinForms; see [[Database]].
+Web version of the WinForms app. **Blazor Server, .NET 10, Vertical Slice Architecture, Dapper + MySqlConnector, Fluent UI Blazor 4.14 (Office look, `OfficeColor.Excel` theme; header picker for System / Light / Dark, saved per browser as `jig-theme` in localStorage)**. Same database as WinForms; see [[Database]].
 
 ## Layout
 ```
@@ -31,7 +31,7 @@ JIGControl.Web/
 | Route | Slice | Access |
 |---|---|---|
 | `/login` | Auth (static SSR, `ExcludeFromInteractiveRouting`) | anonymous |
-| `/` (also `/admin`) | Dashboard, all sections (`AdminDashboardHandler` + `MissingBySectionHandler`) | signed in |
+| `/` (also `/admin`) | Dashboard, all sections (`AdminDashboardHandler` + `MissingBySectionHandler`): coverage ring with pace forecast, cumulative progress chart, coverage-by-month columns (click = open month), top scanners, section table, status donuts. Charts are SVG components in `Features/Admin` (`ProgressRing`, `BurnUpChart`, `MonthColumnsChart`, `DonutChart`, `Sparkline`) colored by `.viz` tokens in `app.css` | signed in |
 | `/missing` | Missing (`MissingJigsHandler`, `MissingBySectionHandler`); accepts `?year=&month=&section=` | signed in |
 | `/jigs`, `/jigs/new`, `/jigs/{id}` | Jigs; section dropdown (All sections default), `?section=`; new JIG picks its section | signed in; Delete / Remove photo admin-only ([[Risks]] #6) |
 | `/new-jigs` | NewJigs (`NewJigDashboardHandler`, `ListNewJigsHandler`) | **Admin role** |

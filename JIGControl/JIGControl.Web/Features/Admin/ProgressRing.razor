@@ -1,0 +1,22 @@
+@* Single headline percentage as a ring: track + accent arc, number in the middle. *@
+<svg class="viz ring" viewBox="0 0 160 160" role="img" aria-label="@($"{Percentage}% {Caption}")">
+    <circle cx="80" cy="80" r="@R" class="ring-track" />
+    @if (Percentage > 0)
+    {
+        <circle cx="80" cy="80" r="@R" class="ring-arc" transform="rotate(-90 80 80)"
+                stroke-dasharray="@($"{F(Arc)} {F(Circumference)}")" />
+    }
+    <text x="80" y="80" class="ring-value" text-anchor="middle">@Percentage%</text>
+    <text x="80" y="104" class="ring-caption" text-anchor="middle">@Caption</text>
+</svg>
+
+@code {
+    [Parameter] public double Percentage { get; set; }
+    [Parameter] public string Caption { get; set; } = "";
+
+    private const double R = 66;
+    private static double Circumference => 2 * Math.PI * R;
+    private double Arc => Math.Clamp(Percentage, 0, 100) / 100 * Circumference;
+
+    private static string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
