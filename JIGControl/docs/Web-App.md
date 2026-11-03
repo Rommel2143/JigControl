@@ -54,6 +54,10 @@ For desktop clients ([[Scanner]]); reuses the same handlers as the pages. Auth =
 | `GET /api/sections/{s}/progress?year&month` | bearer | expected / scanned / missing (`MissingBySectionHandler`) |
 | `GET /api/sections/{s}/scans?year&month&limit` | bearer | latest scans (`ListScannedHandler`) |
 | `GET /api/sections/{s}/missing?year&month` | bearer | unscanned JIGs + last scan (`MissingJigsHandler`) |
+| `GET /api/jigs?section=` | bearer | JIG master list (`ListJigsHandler`); a station token always gets its own section |
+| `GET /api/jigs/{id}` | bearer | one JIG with its QR code `TRCJIG|<id>`; 404 if outside the station's section |
+| `POST /api/jigs {controlNo, partcode, partname, section?}` | bearer | add a JIG (`CreateJigHandler`); station tokens add to their own section; duplicate control no → 409 |
+| `PUT /api/jigs/{id} {controlNo, partcode, partname, status}` | bearer | edit a JIG (`UpdateJigHandler`); only JIGs in the station's section. Delete and photos stay on the web (admin) |
 
 Call with `Authorization: Bearer <accessToken>`. Serve the site over HTTPS outside the LAN — tokens and passwords travel in the request ([[Risks]] #10).
 

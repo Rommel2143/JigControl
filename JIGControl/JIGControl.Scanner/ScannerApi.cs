@@ -34,6 +34,18 @@ public sealed class MissingRow
     public DateTime? LastScanned { get; set; }
 }
 
+public sealed class Jig
+{
+    public int JigId { get; set; }
+    public string ControlNo { get; set; } = "";
+    public string Partcode { get; set; } = "";
+    public string Partname { get; set; } = "";
+    public string Section { get; set; } = "";
+    public string? Status { get; set; }
+    public DateTime? Updatestamp { get; set; }
+    public string QrCode { get; set; } = "";
+}
+
 /// The station's token expired (12 h) or was rejected; the operator must sign in again.
 public sealed class SessionExpiredException() : Exception("Your session has expired. Please sign in again.");
 
@@ -79,6 +91,24 @@ public sealed class ScannerApi
 
     public Task<List<MissingRow>> MissingAsync(DateTime month) =>
         GetAsync<List<MissingRow>>($"api/sections/{Section}/missing?year={month.Year}&month={month.Month}");
+
+    /// The station's JIGs (the server limits a station token to its own section).
+    public Task<List<Jig>> JigsAsync() => GetAsync<List<Jig>>("api/jigs");
+
+    /// New JIG in the station's section (the server sets the section from the token).
+    public async Task<Jig> CreateJigAsync(string controlNo, string partcode, string partname)
+    {
+        using var res = await _http.PostAsJsonAsync("api/jigs", new { controlNo, partcode, partname });
+        await EnsureOkAsync(res);
+        return (await res.Content.ReadFromJsonAsync<Jig>())!;
+    }
+
+    public async Task<Jig> UpdateJigAsync(int jigId, string controlNo, string partcode, string partname, string status)
+    {
+        using var res = await _http.PutAsJsonAsync($"api/jigs/{jigId}", new { controlNo, partcode, partname, status });
+        await EnsureOkAsync(res);
+        return (await res.Content.ReadFromJsonAsync<Jig>())!;
+    }
 
     private string Section => Uri.EscapeDataString(_section);
 

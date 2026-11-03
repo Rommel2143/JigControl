@@ -78,6 +78,11 @@ public sealed class ScanForm : Form
             Dock = DockStyle.Left, AutoSize = false, Width = 500, TextAlign = ContentAlignment.MiddleLeft,
         };
         var right = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Padding = new Padding(0, 12, 0, 0) };
+        var jigs = Theme.FlatButton("JIG Master List", Color.White);
+        jigs.BackColor = Theme.BrandDark;
+        jigs.Margin = new Padding(0, 3, 16, 3);
+        jigs.Click += async (_, _) => await ShowJigsAsync();
+        right.Controls.Add(jigs);
         right.Controls.Add(new Label { Text = _operator.DisplayName, ForeColor = Color.White, AutoSize = true, Padding = new Padding(0, 6, 8, 0) });
         var signOut = Theme.FlatButton("Sign out", Color.White);
         signOut.BackColor = Theme.BrandDark;
@@ -133,7 +138,35 @@ public sealed class ScanForm : Form
         var panel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 8, 16, 16) };
         panel.Controls.Add(_recent);
         panel.Controls.Add(new Label { Text = "Latest scans this month in this section", Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI Semibold", 10.5f) });
+        panel.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 12 });
+        panel.Controls.Add(BuildInstructions());
         return panel;
+    }
+
+    private Control BuildInstructions()
+    {
+        // Scrolls when the window is too short for the whole text.
+        var box = new Panel { Dock = DockStyle.Right, Width = 320, BackColor = Color.WhiteSmoke, Padding = new Padding(14, 10, 14, 10), AutoScroll = true };
+        // Docked Top controls stack in reverse order of adding.
+        box.Controls.Add(new Label
+        {
+            Dock = DockStyle.Top, Height = 190, ForeColor = Color.Black,
+            Text =
+                "1.  Choose the JIG's condition in Status.\n" +
+                "2.  Scan the JIG's QR label (the scanner presses Enter).\n" +
+                "3.  Green = recorded. Red = not recorded; read the message.\n\n" +
+                $"•  Only {_section} JIGs can be scanned here.\n" +
+                "•  New JIG or wrong details? Use JIG Master List.",
+        });
+        box.Controls.Add(new Label
+        {
+            Dock = DockStyle.Top, Height = 80, BackColor = Theme.ErrorBack, ForeColor = Theme.ErrorText,
+            Font = new Font("Segoe UI Semibold", 10.5f), Padding = new Padding(8, 6, 8, 6),
+            Text = "Each JIG can be scanned only ONCE per month. A second scan in the same month is rejected.",
+        });
+        box.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 6 });
+        box.Controls.Add(new Label { Text = "How to scan", Dock = DockStyle.Top, Height = 28, Font = new Font("Segoe UI Semibold", 11.5f), ForeColor = Theme.Brand });
+        return box;
     }
 
     private async Task ScanAsync()
@@ -217,6 +250,22 @@ public sealed class ScanForm : Form
         {
             ShowResult(false, "Cannot load missing JIGs: " + ex.Message);
         }
+        _qr.Focus();
+    }
+
+    private async Task ShowJigsAsync()
+    {
+        using (var dlg = new JigsForm(_api, _section))
+        {
+            dlg.ShowDialog(this);
+            if (dlg.Expired is not null)
+            {
+                Expire(dlg.Expired);
+                return;
+            }
+        }
+        // A new JIG only counts from next month, but edits can change names in the latest scans.
+        await RefreshAsync();
         _qr.Focus();
     }
 

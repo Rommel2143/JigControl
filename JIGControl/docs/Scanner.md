@@ -13,8 +13,9 @@ Small **.NET 10 WinForms** app for the PCs with barcode scanners. One station = 
 
 ## Screens
 - **LoginForm** — `POST /api/auth/login` with username, password and the station section → 12 h bearer token locked to that section (passwords are still plain text in the DB, [[Risks]] #2). When the token expires the station shows a message and returns to login. *⚙ Settings* opens SettingsForm; after a save the login screen reopens for the new section.
-- **ScanForm** — month progress for the section (scanned / expected, %, missing), status picker (`Lookups.JigStatuses`), QR box (scanner sends Enter), green/red result banner with sound, latest 30 scans of the section this month, *Sign out* returns to login.
+- **ScanForm** — month progress for the section (scanned / expected, %, missing), status picker (`Lookups.JigStatuses`), QR box (scanner sends Enter), green/red result banner with sound, latest 30 scans of the section this month, *Sign out* returns to login. A *How to scan* panel shows the steps and, in red, that **each JIG can be scanned only once per month**. *JIG Master List* in the header opens JigsForm.
 - **MissingForm** — the section's unscanned JIGs this month with last scan date (*Never* in red) and a filter box.
+- **JigsForm** — the section's JIG master list (`GET /api/jigs`) with a filter; *+ New JIG* and *Edit* (or double-click) open **JigEditForm** (control no, part code, part name; status when editing; QR code shown). Adds go to the station's section. Deleting JIGs and photos stays in the web app (admin).
 
 ## Scan rules (server side, `ScanJigHandler` via `POST /api/scans`)
 Same as web `ScanJigHandler` / WinForms `JIGQueries.InsertJIG` — QR `TRCJIG|<jig_id>`, JIG must exist, one scan per month (duplicate key → "already scanned") — **plus**: the JIG's `section` must equal the token's station section, otherwise it is rejected and nothing is written.
