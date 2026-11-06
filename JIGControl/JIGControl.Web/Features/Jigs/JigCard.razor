@@ -1,0 +1,45 @@
+@* One JIG as a card: photo (or placeholder), status pill, section, control no, part name/code, last update.
+   The whole card is a link to the JIG page, so middle-click / open-in-new-tab works too. *@
+<a class="jig-card" href="@($"/jigs/{Jig.JigId}")" style="--status:@StatusBadge.ColorFor(Jig.Status)">
+    <div class="jig-card-media">
+        @* The placeholder always sits under the photo, so a missing or unreachable file shows it instead of a broken image. *@
+        <div class="jig-card-placeholder">
+            <FluentIcon Value="@(new Icons.Regular.Size24.Wrench())" Width="36px" Color="Color.Custom" CustomColor="currentColor" />
+            <span>@(Jig.PhotoSrc is null ? "No photo" : "Photo unavailable")</span>
+        </div>
+        @if (Jig.PhotoSrc is string src)
+        {
+            <img src="@src" alt="@Jig.ControlNo" loading="lazy" onerror="this.remove()" />
+        }
+        <span class="jig-card-status"><span class="dot"></span>@(Jig.Status ?? "No status")</span>
+        @if (ShowSection)
+        {
+            <span class="jig-card-section">@Jig.Section</span>
+        }
+    </div>
+    <div class="jig-card-body">
+        <div class="jig-card-control">@Jig.ControlNo</div>
+        <div class="jig-card-name" title="@Jig.Partname">@Jig.Partname</div>
+        <div class="jig-card-code">@Jig.Partcode</div>
+    </div>
+    <div class="jig-card-foot">
+        <span title="@Jig.Updatestamp?.ToString("yyyy-MM-dd HH:mm")">@Ago(Jig.Updatestamp)</span>
+        <span class="jig-card-qr">TRCJIG|@Jig.JigId</span>
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public JigItem Jig { get; set; } = default!;
+    [Parameter] public bool ShowSection { get; set; }
+
+    private static string Ago(DateTime? t)
+    {
+        if (t is null) return "Never updated";
+        var d = DateTime.Now - t.Value;
+        return d.TotalMinutes < 1 ? "Updated just now"
+            : d.TotalHours < 1 ? $"Updated {(int)d.TotalMinutes} min ago"
+            : d.TotalDays < 1 ? $"Updated {(int)d.TotalHours} h ago"
+            : d.TotalDays < 30 ? $"Updated {(int)d.TotalDays} d ago"
+            : $"Updated {t:MMM d, yyyy}";
+    }
+}

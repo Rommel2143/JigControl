@@ -33,7 +33,7 @@ JIGControl.Web/
 | `/login` | Auth (static SSR, `ExcludeFromInteractiveRouting`) | anonymous |
 | `/` (also `/admin`) | Dashboard, all sections (`AdminDashboardHandler` + `MissingBySectionHandler`): coverage ring with pace forecast, cumulative progress chart, coverage-by-month columns (click = open month), top scanners, section table, status donuts. Charts are SVG components in `Features/Admin` (`ProgressRing`, `BurnUpChart`, `MonthColumnsChart`, `DonutChart`, `Sparkline`) colored by `.viz` tokens in `app.css` | signed in |
 | `/missing` | Missing (`MissingJigsHandler`, `MissingBySectionHandler`); accepts `?year=&month=&section=` | signed in |
-| `/jigs`, `/jigs/new`, `/jigs/{id}` | Jigs; section dropdown (All sections default), `?section=`; new JIG picks its section | signed in; Delete / Remove photo admin-only ([[Risks]] #6) |
+| `/jigs`, `/jigs/new`, `/jigs/{id}` | Jigs; card grid by default (`JigCard`: photo, status pill, section, control no, part, updated; 24 at a time + Show more), table via the view toggle or `?view=table`; section dropdown (All sections default), `?section=`; new JIG picks its section | signed in; Delete / Remove photo admin-only ([[Risks]] #6) |
 | `/new-jigs` | NewJigs (`NewJigDashboardHandler`, `ListNewJigsHandler`) | **Admin role** |
 | `/inventory` | Inventory (`ListScannedHandler`, `ListMissingHandler`); section dropdown, `?section=`, exports pass `| `/inventory` | Inventory (`ListScannedHandler`, `ListMissingHandler`) | signed in |section=` | signed in |
 | `/reports`, `/reports/export` | Reports (`SectionSummaryHandler`, ClosedXML) | signed in |
@@ -58,6 +58,7 @@ For desktop clients ([[Scanner]]); reuses the same handlers as the pages. Auth =
 | `GET /api/jigs/{id}` | bearer | one JIG with its QR code `TRCJIG|<id>`; 404 if outside the station's section |
 | `POST /api/jigs {controlNo, partcode, partname, section?}` | bearer | add a JIG (`CreateJigHandler`); station tokens add to their own section; duplicate control no → 409 |
 | `PUT /api/jigs/{id} {controlNo, partcode, partname, status}` | bearer | edit a JIG (`UpdateJigHandler`); only JIGs in the station's section. Delete and photos stay on the web (admin) |
+| `POST /api/jigs/{id}/photo` (multipart, `file`) | bearer | upload/replace the JIG photo into `wwwroot/uploads/jigs/{id}/`; JPG/PNG/WEBP/GIF up to 10 MB; station tokens only for their section; returns `{imageUrl}` |
 
 Call with `Authorization: Bearer <accessToken>`. Serve the site over HTTPS outside the LAN — tokens and passwords travel in the request ([[Risks]] #10).
 
@@ -76,7 +77,7 @@ Call with `Authorization: Bearer <accessToken>`. Serve the site over HTTPS outsi
 | `Lookups` values | copied from WinForms combo boxes (sections, statuses) |
 
 ## JIG photo
-One photo per JIG. Column **`jig_masterlist.imageUrl`** (nullable, see `Database/001_jig_image_url.sql`) holds the full path of the file on the share `\\ptif1-ds\SystemServer\Backup\BACKUP UPLOADS\JIGINVENTORY\{jig_id}\{guid}.ext` (`PhotoStorage:Path`). Uploading again replaces the photo and deletes the old file. Browsers cannot open UNC paths, so the app streams it via `/jig-photos/{jig_id}` and only serves/deletes files inside the share root. The account running the web app needs write access to the share.
+One photo per JIG. Column **`jig_masterlist.imageUrl`** (nullable, see `Database/001_jig_image_url.sql`) holds the web path `/uploads/jigs/{jig_id}/{guid}.ext`; the file is saved in **`wwwroot/uploads/jigs/{jig_id}/`** (`Common/PhotoStorage.cs`). Uploading again replaces the photo and deletes the old file. Photos are served only to signed-in users by `GET /uploads/{**path}` (not as public static files), and `PhotoStorage.Resolve` only serves/deletes files inside `wwwroot/uploads`. Upload from the web JIG page, or `POST /api/jigs/{id}/photo` (multipart, field `file`). `wwwroot/uploads` is git-ignored and excluded from publish (csproj `Content Remove`), so a publish never ships or overwrites photos — but a publish with *Delete existing files* would delete them. On IIS the app pool identity (`IIS AppPool<pool>`) needs **Modify** on that folder. Older rows may still hold a full share path; those are read through `/jig-photos/{jig_id}` from `PhotoStorage:LegacySharePath`.
 
 ## Setup
 ```bash

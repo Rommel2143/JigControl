@@ -10,8 +10,14 @@
     <FluentButton Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size20.ArrowClockwise())" OnClick="LoadAsync">Refresh</FluentButton>
     <FluentDivider Orientation="Orientation.Vertical" Style="height:24px" />
     <FluentSelect TOption="string" Items="Lookups.SectionFilter" @bind-Value="section" @bind-Value:after="LoadAsync" Style="min-width:170px" />
-    <FluentSearch @bind-Value="search" @bind-Value:after="StateHasChanged" Immediate="true" Placeholder="Search control no, part code, part name" Style="width:320px" />
-    <FluentSelect TOption="string" Items="statusFilter" @bind-Value="status" Style="min-width:170px" />
+    <FluentSearch @bind-Value="search" @bind-Value:after="ResetShown" Immediate="true" Placeholder="Search control no, part code, part name" Style="width:320px" />
+    <FluentSelect TOption="string" Items="statusFilter" @bind-Value="status" @bind-Value:after="ResetShown" Style="min-width:170px" />
+    <div class="view-toggle" role="group" aria-label="View">
+        <FluentButton Appearance="@(view == "cards" ? Appearance.Accent : Appearance.Stealth)" Title="Cards"
+                      IconStart="@(new Icons.Regular.Size20.Grid())" OnClick="@(() => view = "cards")" />
+        <FluentButton Appearance="@(view == "table" ? Appearance.Accent : Appearance.Stealth)" Title="Table"
+                      IconStart="@(new Icons.Regular.Size20.TextBulletListLtr())" OnClick="@(() => view = "table")" />
+    </div>
 </div>
 
 <h1 class="page-title">JIG Master List <span class="muted">· @section</span></h1>
@@ -19,6 +25,30 @@
 @if (jigs is null)
 {
     <FluentProgressRing />
+}
+else if (view == "cards")
+{
+    var all = Filtered.ToList();
+    if (all.Count == 0)
+    {
+        <p class="muted">No JIGs match.</p>
+    }
+    else
+    {
+        <div class="jig-grid">
+            @foreach (var j in all.Take(shown))
+            {
+                <JigCard @key="j.JigId" Jig="j" ShowSection="@(Lookups.SectionOrNull(section) is null)" />
+            }
+        </div>
+        <div class="jig-grid-more">
+            <span class="muted">Showing @Math.Min(shown, all.Count) of @all.Count</span>
+            @if (shown < all.Count)
+            {
+                <FluentButton Appearance="Appearance.Outline" OnClick="@(() => shown += PageSize)">Show more</FluentButton>
+            }
+        </div>
+    }
 }
 else
 {
@@ -57,7 +87,13 @@ else
     private readonly PaginationState pagination = new() { ItemsPerPage = 15 };
     private static readonly string[] statusFilter = ["All statuses", .. Lookups.JigStatuses];
 
+    // Cards are the default view; ?view=table opens the table.
+    private const int PageSize = 24;
+    private string view = "cards";
+    private int shown = PageSize;
+
     [SupplyParameterFromQuery(Name = "section")] private string? QuerySection { get; set; }
+    [SupplyParameterFromQuery(Name = "view")] private string? QueryView { get; set; }
 
     private IQueryable<JigItem> Filtered => (jigs ?? []).AsQueryable()
         .Where(j => status == "All statuses" || j.Status == status)
@@ -69,14 +105,18 @@ else
     protected override async Task OnInitializedAsync()
     {
         section = Lookups.SectionOrNull(QuerySection) ?? Lookups.AllSections;
+        if (QueryView == "table") view = "table";
         await LoadAsync();
     }
 
     private async Task LoadAsync()
     {
         jigs = await ListJigs.Handle(Lookups.SectionOrNull(section));
+        shown = PageSize;
         await pagination.SetCurrentPageIndexAsync(0);
     }
+
+    private void ResetShown() => shown = PageSize;
 
     // The new JIG starts in the section picked here (changeable on the form).
     private void NewJig() => Nav.NavigateTo($"/jigs/new?section={Uri.EscapeDataString(Lookups.SectionOrNull(section) ?? "")}");

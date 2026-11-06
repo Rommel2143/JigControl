@@ -1,9 +1,10 @@
-<FluentBadge Appearance="Appearance.Accent" BackgroundColor="@Bg" Color="#fff">@(Status ?? "-")</FluentBadge>
+<FluentBadge Appearance="Appearance.Accent" BackgroundColor="@ColorFor(Status)" Color="#fff">@(Status ?? "-")</FluentBadge>
 
 @code {
     [Parameter] public string? Status { get; set; }
 
-    private string Bg => Status switch
+    /// Fixed color per JIG status, shared by the badge and the JIG cards.
+    public static string ColorFor(string? status) => status switch
     {
         "Available" => "#107C10",
         "In-Use" or "InUse" => "#0F6CBD",
