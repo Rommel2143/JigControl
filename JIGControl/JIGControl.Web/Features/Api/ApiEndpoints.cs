@@ -127,7 +127,23 @@ public static class ApiEndpoints
             }
             return Results.Ok(ApiJig.From((await get.Handle(jigId))!));
         });
+
+        MapPhotoUpload(secured);
     }
+
+    // Simple photo upload: multipart/form-data with one image in the "file" field. Saved under
+    // wwwroot/uploads/jigs/{jigId}/ and replaces the JIG's previous photo. Returns { imageUrl }.
+    private static void MapPhotoUpload(RouteGroupBuilder secured) =>
+        secured.MapPost("/jigs/{jigId:int}/photo", async (int jigId, IFormFile? file, ClaimsPrincipal u, GetJigHandler get, UploadJigPhotoHandler upload) =>
+        {
+            var jig = await get.Handle(jigId);
+            if (jig is null || !InStation(u, jig)) return NotFound(jigId);
+            if (file is null || file.Length == 0) return Results.BadRequest(new ApiError("Send the image as multipart/form-data in a field named \"file\"."));
+
+            await using var stream = file.OpenReadStream();
+            var (imageUrl, error) = await upload.Handle(jigId, stream, file.FileName, file.ContentType ?? "", file.Length);
+            return error is null ? Results.Ok(new { imageUrl }) : Results.BadRequest(new ApiError(error));
+        });
 
     private static bool InStation(ClaimsPrincipal u, JigItem jig) => StationSection(u) is not { } s || jig.Section == s;
 

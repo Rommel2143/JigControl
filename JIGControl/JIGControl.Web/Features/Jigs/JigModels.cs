@@ -1,3 +1,5 @@
+using JIGControl.Web.Common;
+
 namespace JIGControl.Web.Features.Jigs;
 
 public sealed class JigItem
@@ -10,11 +12,12 @@ public sealed class JigItem
     public string? Status { get; set; }
     public DateTime? Updatestamp { get; set; }
 
-    /// jig_masterlist.imageUrl: full path of the JIG's photo on the share, or null.
+    /// jig_masterlist.imageUrl: web path "/uploads/jigs/{id}/{guid}.jpg", an older full path on the share, or null.
     public string? ImageUrl { get; set; }
 
-    /// Browser URL for the photo. The query string changes when the photo is replaced, so browsers reload it.
-    public string? PhotoSrc => string.IsNullOrEmpty(ImageUrl)
-        ? null
+    /// Browser URL for the photo. New photos use their own path (a new file name on every upload, so browsers
+    /// reload it); older share photos go through /jig-photos/{id} with the file name as a cache key.
+    public string? PhotoSrc => string.IsNullOrEmpty(ImageUrl) ? null
+        : ImageUrl.StartsWith(PhotoStorage.WebPrefix, StringComparison.OrdinalIgnoreCase) ? ImageUrl
         : $"/jig-photos/{JigId}?v={Path.GetFileNameWithoutExtension(ImageUrl)}";
 }

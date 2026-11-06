@@ -16,4 +16,11 @@
     <PackageReference Include="MySqlConnector" Version="2.6.2" />
   </ItemGroup>
 
+  <!-- Uploaded JIG photos are runtime data under wwwroot/uploads: not static web assets and never published,
+       so a publish can't ship dev photos or overwrite the server's. -->
+  <ItemGroup>
+    <Content Remove="wwwroot\uploads\**" />
+    <None Remove="wwwroot\uploads\**" />
+  </ItemGroup>
+
 </Project>
