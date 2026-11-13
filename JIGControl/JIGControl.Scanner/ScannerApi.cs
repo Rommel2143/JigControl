@@ -59,7 +59,7 @@ public sealed class ScannerApi
     public ScannerApi(StationConfig config)
     {
         _section = config.Section;
-        _http = new HttpClient { BaseAddress = new Uri(config.ApiUrl.TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(15) };
+        _http = ServerTrust.CreateClient(config, TimeSpan.FromSeconds(15));
     }
 
     /// Returns null for a wrong username/password. The token is locked to the station's section.
@@ -75,6 +75,21 @@ public sealed class ScannerApi
     }
 
     public void SignOut() => _http.DefaultRequestHeaders.Authorization = null;
+
+    /// Null when the web app at the configured address answers (anonymous GET /api/lookups), otherwise why not.
+    public static async Task<string?> CheckServerAsync(StationConfig config)
+    {
+        try
+        {
+            using var http = ServerTrust.CreateClient(config, TimeSpan.FromSeconds(8));
+            using var res = await http.GetAsync("api/lookups");
+            return res.IsSuccessStatusCode ? null : $"The server answered {(int)res.StatusCode} {res.ReasonPhrase}; is this the JIG Control web app?";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return ex is TaskCanceledException ? "No answer within 8 seconds." : ex.GetBaseException().Message;
+        }
+    }
 
     public async Task<ScanResult> ScanAsync(string qrCode, string status)
     {

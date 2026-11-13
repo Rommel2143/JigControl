@@ -5,10 +5,11 @@ Small **.NET 10 WinForms** app for the PCs with barcode scanners. One station = 
 
 ## Setup (per PC)
 1. Publish: `dotnet publish JIGControl.Scanner -c Release -r win-x64 --self-contained` (or install the .NET 10 Desktop Runtime and copy the normal build).
-2. Start the app. On a new install it opens **SettingsForm** (also the *⚙ Settings* button on the login screen):
-   - Web app address — the running JIGControl.Web, e.g. `http://server:5183` (must be reachable from the station).
-   - Section — this station's section. Operators cannot change it.
-   - Administrator username/password — saving signs in to the entered address (`POST /api/auth/login` + `/api/me`), so a wrong address or section fails and non-admins are refused.
+2. Start the app. Nothing else to install or configure: the address defaults to **`https://jigmonitoring.ptrci.local`** and the server's self-signed certificate is trusted by the app itself (`ServerTrust.cs`, pinned thumbprint `50782DBF…076F` from `\\ptif1-ds\SystemServer\SystemAccess\Profiles\JigMonitoring.json`), so the `.cer` does **not** have to be installed on station PCs. On a new install it opens **SettingsForm** with the address filled in (also the *⚙ Settings* button on the login screen):
+   - Web app address — prefilled; change only for testing (e.g. `http://localhost:5183`).
+   - Section — this station's section: the only thing to choose.
+   - Certificate trust: certificates Windows trusts work as usual; otherwise only the pinned certificate is accepted, for the right host name and only while in date. **The certificate expires 2027-11-04**: after the server gets a new one, either install it on the stations or put its thumbprint in `station.json` as `"CertificateThumbprint"` (or update `StationConfig.DefaultCertificateThumbprint` and redeploy).
+   - Saving needs **no sign-in**: anyone at the station can change the address and section. It checks that the address answers (`GET /api/lookups`); if not, it asks before saving anyway (for setting up while the server is down). Scans are still locked to the saved section by the token the station gets at login.
 3. Settings are saved to `%ProgramData%\JIGControl\Scanner\station.json` (writable even when installed in Program Files). A `station.json` next to the exe is still read when that file is absent (development; git-ignored, `station.example.json` shows the format).
 
 ## Screens

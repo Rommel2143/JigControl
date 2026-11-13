@@ -1,4 +1,7 @@
 {
-  "ApiUrl": "http://localhost:5183",
+  // Optional: a new install already uses https://jigmonitoring.ptrci.local and only asks for the section.
+  "ApiUrl": "https://jigmonitoring.ptrci.local",
   "Section": "MOLDING"
+  // After the server certificate is renewed, add its thumbprint (or install the certificate in Windows):
+  // , "CertificateThumbprint": "50782DBFC7B82F952877619D7617D5EDE70A076F"
 }

@@ -1,18 +1,19 @@
 namespace JIGControl.Scanner.Forms;
 
-/// Station setup after installation: web app address and the section this station scans.
-/// Saving needs an administrator's sign-in, checked against the entered server, so operators cannot
-/// move a station to another section and a wrong address is caught before it is saved.
+/// Station setup: web app address and the section this station scans. No sign-in is needed, so anyone at the
+/// station can change it. Saving checks that the address answers; if the server can't be reached the settings
+/// can still be saved (e.g. setting up a station while the server is down).
 public sealed class SettingsForm : Form
 {
     private readonly TextBox _apiUrl = new() { Dock = DockStyle.Top, Font = new Font("Segoe UI", 12f) };
     private readonly ComboBox _section = new() { Dock = DockStyle.Top, Font = new Font("Segoe UI", 12f), DropDownStyle = ComboBoxStyle.DropDownList };
-    private readonly TextBox _username = new() { Dock = DockStyle.Top, Font = new Font("Segoe UI", 12f) };
-    private readonly TextBox _password = new() { Dock = DockStyle.Top, Font = new Font("Segoe UI", 12f), UseSystemPasswordChar = true };
     private readonly Label _error = new() { Dock = DockStyle.Top, ForeColor = Theme.ErrorText, AutoSize = false, Height = 44 };
     private readonly Button _save = Theme.PrimaryButton("Save settings");
 
     public StationConfig? Config { get; private set; }
+
+    // Not shown on the form; kept as-is when saving (set by hand in station.json after a certificate renewal).
+    private readonly string? _certificateThumbprint;
 
     public SettingsForm(StationConfig current, string? message = null)
     {
@@ -22,7 +23,7 @@ public sealed class SettingsForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(420, 560);
+        ClientSize = new Size(420, 330);
         BackColor = Color.White;
 
         var header = new Panel { Dock = DockStyle.Top, Height = 70, BackColor = Theme.Brand };
@@ -35,6 +36,7 @@ public sealed class SettingsForm : Form
             TextAlign = ContentAlignment.MiddleCenter,
         });
 
+        _certificateThumbprint = current.CertificateThumbprint;
         _apiUrl.Text = current.ApiUrl;
         _section.Items.AddRange(Lookups.Sections);
         _section.SelectedItem = Lookups.Sections.Contains(current.Section) ? current.Section : null;
@@ -51,22 +53,16 @@ public sealed class SettingsForm : Form
         [
             _save,
             _error,
-            _password,
-            Caption("Administrator password"),
-            Gap(),
-            _username,
-            Caption("Administrator username"),
-            Gap(16),
             _section,
             Caption("Section of this station"),
             Gap(),
             _apiUrl,
-            Caption("Web app address (e.g. http://server:5183)"),
+            Caption("Web app address (e.g. https://jigmonitoring.ptrci.local)"),
         ]);
 
         Controls.Add(body);
         Controls.Add(header);
-        Shown += (_, _) => (_apiUrl.Text.Length == 0 ? _apiUrl : _username).Focus();
+        Shown += (_, _) => (_apiUrl.Text.Length == 0 ? (Control)_apiUrl : _section).Focus();
     }
 
     private static Label Caption(string text) => new() { Text = text, Dock = DockStyle.Top, Height = 24, ForeColor = Theme.Muted };
@@ -76,21 +72,26 @@ public sealed class SettingsForm : Form
     private async Task SaveAsync()
     {
         _error.ForeColor = Theme.ErrorText;
-        var config = new StationConfig { ApiUrl = _apiUrl.Text.Trim().TrimEnd('/'), Section = (string?)_section.SelectedItem ?? "" };
-        _error.Text = config.Validate() ?? (_username.Text.Trim().Length == 0 ? "Enter an administrator's username and password." : "");
+        var config = new StationConfig
+        {
+            ApiUrl = _apiUrl.Text.Trim().TrimEnd('/'),
+            Section = (string?)_section.SelectedItem ?? "",
+            CertificateThumbprint = _certificateThumbprint,
+        };
+        _error.Text = config.Validate() ?? "";
         if (_error.Text.Length > 0) return;
 
         _save.Enabled = false;
         UseWaitCursor = true;
         try
         {
-            // Signing in against the entered address checks the address, the section and the admin role at once.
-            var op = await new ScannerApi(config).LoginAsync(_username.Text.Trim(), _password.Text);
-            if (op is null || !op.IsAdmin)
+            var problem = await ScannerApi.CheckServerAsync(config);
+            if (problem is not null && MessageBox.Show(this,
+                    $"Cannot reach the web app at {config.ApiUrl}:\n{problem}\n\nSave these settings anyway?",
+                    Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
             {
-                _error.Text = op is null ? "Wrong username or password." : "Only administrators can change station settings.";
-                _password.SelectAll();
-                _password.Focus();
+                _error.Text = "Not saved. Check the web app address.";
+                _apiUrl.Focus();
                 return;
             }
             config.Save();
@@ -100,10 +101,6 @@ public sealed class SettingsForm : Form
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _error.Text = $"Cannot save {StationConfig.SavePath}: {ex.Message}";
-        }
-        catch (Exception ex)
-        {
-            _error.Text = "Cannot reach the server: " + ex.Message;
         }
         finally
         {

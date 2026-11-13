@@ -2,15 +2,27 @@ using System.Text.Json;
 
 namespace JIGControl.Scanner;
 
-/// Per-PC settings, set after installation from the Settings button (admin sign-in required).
+/// Per-PC settings, set after installation from the Settings button (no sign-in needed).
 /// Saved in %ProgramData%\JIGControl\Scanner\station.json so it is writable when the app is installed
 /// under Program Files; a station.json next to the exe is still read (development, older installs).
-/// The section is locked here: operators cannot change it, and JIGs of other sections are rejected.
+/// Scans are locked to the section saved here: JIGs of other sections are rejected.
+/// Out of the box the station points at the production server (DefaultApiUrl) and trusts its self-signed
+/// certificate (DefaultCertificateThumbprint, from \\ptif1-ds\SystemServer\SystemAccess\Profiles\JigMonitoring.json),
+/// so a fresh install only asks for the section.
 public sealed class StationConfig
 {
-    /// Base URL of JIGControl.Web, e.g. http://server:5183
-    public string ApiUrl { get; set; } = "";
+    public const string DefaultApiUrl = "https://jigmonitoring.ptrci.local";
+    public const string DefaultCertificateThumbprint = "50782DBFC7B82F952877619D7617D5EDE70A076F";
+
+    /// Base URL of JIGControl.Web.
+    public string ApiUrl { get; set; } = DefaultApiUrl;
     public string Section { get; set; } = "";
+
+    /// Server certificate to trust even when Windows doesn't (self-signed). Set it in station.json when the
+    /// server's certificate is renewed; empty means the default above.
+    public string? CertificateThumbprint { get; set; }
+
+    public string PinnedThumbprint => string.IsNullOrWhiteSpace(CertificateThumbprint) ? DefaultCertificateThumbprint : CertificateThumbprint.Replace(" ", "");
 
     public const string FileName = "station.json";
 
@@ -26,7 +38,7 @@ public sealed class StationConfig
     {
         var path = File.Exists(SavePath) ? SavePath : File.Exists(LocalPath) ? LocalPath : null;
         if (path is null)
-            return (new StationConfig(), "This station is not set up yet. Enter the web app address and this station's section.");
+            return (new StationConfig(), "New install: choose this station's section. The server address is already set.");
 
         StationConfig? cfg;
         try
@@ -38,6 +50,7 @@ public sealed class StationConfig
             return (new StationConfig(), $"{path} could not be read: {ex.Message}");
         }
         cfg ??= new StationConfig();
+        if (string.IsNullOrWhiteSpace(cfg.ApiUrl)) cfg.ApiUrl = DefaultApiUrl;
         return (cfg, cfg.Validate());
     }
 
@@ -45,7 +58,7 @@ public sealed class StationConfig
     public string? Validate()
     {
         if (!Uri.TryCreate(ApiUrl, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https"))
-            return "Enter the web app address, e.g. http://server:5183";
+            return $"Enter the web app address, e.g. {DefaultApiUrl}";
         if (!Lookups.Sections.Contains(Section))
             return "Choose this station's section.";
         return null;

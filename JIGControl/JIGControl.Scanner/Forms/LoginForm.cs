@@ -1,7 +1,7 @@
 namespace JIGControl.Scanner.Forms;
 
 /// Sign-in with the same jig_users accounts as the other apps. The section is fixed by the station settings;
-/// the Settings button changes them (admin only) and closes this form with DialogResult.Retry.
+/// the Settings button changes them (no sign-in needed) and closes this form with DialogResult.Retry.
 public sealed class LoginForm : Form
 {
     private readonly ScannerApi _api;
@@ -12,7 +12,7 @@ public sealed class LoginForm : Form
 
     public Operator? Operator { get; private set; }
 
-    /// Set when an administrator saved new settings; the caller restarts with them.
+    /// Set when new settings were saved; the caller restarts with them.
     public StationConfig? NewConfig { get; private set; }
 
     public LoginForm(ScannerApi api, StationConfig config)

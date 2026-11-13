@@ -12,10 +12,10 @@
     "semantic_hash": "8a44430eb7842bc1a8d61f54097a4509"
   },
   "SystemFramework/Account/AddUser.cs": {
-    "mtime": 1778491906.4218495,
-    "seen": 1793235458.2813003,
-    "ast_hash": "be51245c10af2a933623e7a37938e7b1",
-    "semantic_hash": "be51245c10af2a933623e7a37938e7b1"
+    "mtime": 1794377586.4817486,
+    "seen": 1794377630.3917758,
+    "ast_hash": "9cfa243cb64124bea4750d3f0a89b27f",
+    "semantic_hash": ""
   },
   "SystemFramework/Account/accountSettings.Designer.cs": {
     "mtime": 1778491906.4218495,
@@ -60,10 +60,10 @@
     "semantic_hash": "d0b90247a967d6dd268715623178d2c5"
   },
   "SystemFramework/Account/manageOtherUser.cs": {
-    "mtime": 1778491906.4218495,
-    "seen": 1793235458.2813003,
-    "ast_hash": "22fdb77e195e073c120cfddd7d4cdd61",
-    "semantic_hash": "22fdb77e195e073c120cfddd7d4cdd61"
+    "mtime": 1794377586.5494354,
+    "seen": 1794377630.3917758,
+    "ast_hash": "0c9b21dc2d1ab38f3188bf4d1b2c242d",
+    "semantic_hash": ""
   },
   "SystemFramework/Account/setSection.Designer.cs": {
     "mtime": 1778491906.4218495,
@@ -90,10 +90,10 @@
     "semantic_hash": "f41ffed72a2ca9eaf7c4f3ab786d889d"
   },
   "SystemFramework/Database/conString.cs": {
-    "mtime": 1778491906.4218495,
-    "seen": 1793235458.2813003,
-    "ast_hash": "2b016efc5c2273542f3483e11033db47",
-    "semantic_hash": "2b016efc5c2273542f3483e11033db47"
+    "mtime": 1794377440.9237444,
+    "seen": 1794377630.3917758,
+    "ast_hash": "a6ccd354eb65142db4f0be5a8285e186",
+    "semantic_hash": ""
   },
   "SystemFramework/Database/dbQueries.cs": {
     "mtime": 1778491906.4218495,
@@ -126,10 +126,10 @@
     "semantic_hash": "f324bdbdebcf70aeae8f8a71d4d0ca50"
   },
   "SystemFramework/JIG/JIGInventory.cs": {
-    "mtime": 1780998486.02982,
-    "seen": 1793235458.2813003,
-    "ast_hash": "db456acad9b6752ae78c84986797dc9a",
-    "semantic_hash": "db456acad9b6752ae78c84986797dc9a"
+    "mtime": 1794377586.6209936,
+    "seen": 1794377630.3917758,
+    "ast_hash": "b8919fe46087c885e5b475f6a6222570",
+    "semantic_hash": ""
   },
   "SystemFramework/JIG/JIGQueries.cs": {
     "mtime": 1778491906.4218495,
@@ -168,10 +168,10 @@
     "semantic_hash": "d39cab5438a151e73a2b46dd175692b0"
   },
   "SystemFramework/JIG/Reporting/ReportDataset.cs": {
-    "mtime": 1778496585.6538124,
-    "seen": 1793235458.2813003,
-    "ast_hash": "35a1733551282197b7f2ec0b467d60df",
-    "semantic_hash": "35a1733551282197b7f2ec0b467d60df"
+    "mtime": 1794377586.6888392,
+    "seen": 1794377630.3917758,
+    "ast_hash": "2356fdc3964415a1258e7e5b8e301b78",
+    "semantic_hash": ""
   },
   "SystemFramework/JIG/Reporting/printData.Designer.cs": {
     "mtime": 1778491906.437754,
@@ -258,10 +258,10 @@
     "semantic_hash": "a31002602fef572f790b17fd18814b3f"
   },
   "SystemFramework/User/User.cs": {
-    "mtime": 1778491906.437754,
-    "seen": 1793235458.2813003,
-    "ast_hash": "9522dffb06cc7af9b275639ccd27e64d",
-    "semantic_hash": "9522dffb06cc7af9b275639ccd27e64d"
+    "mtime": 1794377586.7603998,
+    "seen": 1794377630.3917758,
+    "ast_hash": "3673e3a05bcc999eaa93eec842e2fca6",
+    "semantic_hash": ""
   },
   "SystemFramework/subFrame.Designer.cs": {
     "mtime": 1778491906.437754,
@@ -306,16 +306,16 @@
     "semantic_hash": "8af44f2aae67b079eaf49db252fb730c"
   },
   "JIGControl.Web/Common/Lookups.cs": {
-    "mtime": 1793235883.228469,
-    "seen": 1793323373.4862616,
-    "ast_hash": "a47251cf955ba616f0312b35f15fe861",
-    "semantic_hash": "a47251cf955ba616f0312b35f15fe861"
+    "mtime": 1793345691.0879147,
+    "seen": 1794191030.777712,
+    "ast_hash": "3f34c675d600d5d278576b968956aff7",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Common/PhotoStorage.cs": {
-    "mtime": 1793263877.2742941,
-    "seen": 1793323373.4862616,
-    "ast_hash": "42bec52c7b1ea939e9ce9d548b9075ac",
-    "semantic_hash": "42bec52c7b1ea939e9ce9d548b9075ac"
+    "mtime": 1793950151.9529388,
+    "seen": 1794191030.777712,
+    "ast_hash": "44eb9d053056154fbe0bc2958dc1c134",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Common/SliceRegistration.cs": {
     "mtime": 1793235883.2950492,
@@ -336,9 +336,9 @@
     "semantic_hash": "d0efbe4336d2f7b43fd9520c665e1316"
   },
   "JIGControl.Web/Components/Layout/MainLayout.razor": {
-    "mtime": 1793330112.85801,
-    "seen": 1793330357.7106178,
-    "ast_hash": "740531030475330b3399f07f68e9e470",
+    "mtime": 1793693203.2826822,
+    "seen": 1794191030.777712,
+    "ast_hash": "5cb52a9c9416ee0ceb2cc47134a42f9d",
     "semantic_hash": ""
   },
   "JIGControl.Web/Components/Layout/ReconnectModal.razor": {
@@ -384,99 +384,93 @@
     "semantic_hash": "cd6cad013f09734170f7bae30167af8e"
   },
   "JIGControl.Web/Features/Account/Account.cs": {
-    "mtime": 1793236096.4552023,
-    "seen": 1793323373.4862616,
-    "ast_hash": "85087f85aaa4459208f1c8614a4e9d3a",
-    "semantic_hash": "85087f85aaa4459208f1c8614a4e9d3a"
+    "mtime": 1794377586.0772388,
+    "seen": 1794377630.381978,
+    "ast_hash": "70b2856a2f476d21d14ce42a9b4d031c",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/Account/AccountPage.razor": {
-    "mtime": 1793236096.58716,
-    "seen": 1793323373.4862616,
-    "ast_hash": "09f87f7457f24293b5fee637e0fdfa50",
-    "semantic_hash": "09f87f7457f24293b5fee637e0fdfa50"
+    "mtime": 1793345737.5934114,
+    "seen": 1794191030.777712,
+    "ast_hash": "9d2d15972cd66de3df8782c93c6a6bc9",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/Auth/AuthEndpoints.cs": {
-    "mtime": 1793330857.3251128,
-    "seen": 1793331019.8272831,
-    "ast_hash": "70d62beb79d1b12e9dcf0cb20c9fa5ad",
+    "mtime": 1793345736.7890832,
+    "seen": 1794191030.777712,
+    "ast_hash": "78f1a388d7373b60ad96fbf9f62901af",
     "semantic_hash": ""
   },
   "JIGControl.Web/Features/Auth/Login.cs": {
-    "mtime": 1793235903.4202783,
-    "seen": 1793323373.4862616,
-    "ast_hash": "384f7040d873e60faa488d91d5931b86",
-    "semantic_hash": "384f7040d873e60faa488d91d5931b86"
+    "mtime": 1794377586.216394,
+    "seen": 1794377630.381978,
+    "ast_hash": "dee7d684d80f7743ba31155307732b20",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/Auth/LoginPage.razor": {
-    "mtime": 1793261903.558362,
-    "seen": 1793323373.4862616,
-    "ast_hash": "49e2d3bec73e559bf1e145f3743cbe2e",
-    "semantic_hash": "49e2d3bec73e559bf1e145f3743cbe2e"
-  },
-  "JIGControl.Web/Features/Dashboard/DashboardPage.razor": {
-    "mtime": 1793328769.9222372,
-    "seen": 1793328795.4478812,
-    "ast_hash": "81c6ee8882dd512e3e0e269ddf58b2c2",
+    "mtime": 1793345737.151515,
+    "seen": 1794191030.777712,
+    "ast_hash": "ed803ce108051a234200efbca8cf4fc7",
     "semantic_hash": ""
   },
   "JIGControl.Web/Features/Inventory/InventoryPage.razor": {
-    "mtime": 1793236064.9545069,
-    "seen": 1793323373.4862616,
-    "ast_hash": "f39b1e1fc6449481a6490dcf12938258",
-    "semantic_hash": "f39b1e1fc6449481a6490dcf12938258"
+    "mtime": 1793345691.2914526,
+    "seen": 1794191030.777712,
+    "ast_hash": "33e78b568a359324034f6b852339a400",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/Inventory/InventoryQueries.cs": {
-    "mtime": 1793236064.7115924,
-    "seen": 1793323373.4862616,
-    "ast_hash": "6a5cd50a859d78599ba1d52df2532667",
-    "semantic_hash": "6a5cd50a859d78599ba1d52df2532667"
+    "mtime": 1794377586.280565,
+    "seen": 1794377630.381978,
+    "ast_hash": "28a41a01c8087b36ff6f94c526c12694",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/Jigs/JigCommands.cs": {
-    "mtime": 1793263872.2210777,
-    "seen": 1793323373.4862616,
-    "ast_hash": "9d73fd853048e7a83dc92cdf1c7e6338",
-    "semantic_hash": "9d73fd853048e7a83dc92cdf1c7e6338"
+    "mtime": 1794190846.1741467,
+    "seen": 1794191030.777712,
+    "ast_hash": "aee7000dc786918c8b280579fc6f59f9",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/Jigs/JigEditPage.razor": {
-    "mtime": 1793323830.5287035,
-    "seen": 1793327161.6674404,
-    "ast_hash": "8180286730593da73c913746cc79e928",
+    "mtime": 1794190892.0623417,
+    "seen": 1794191030.777712,
+    "ast_hash": "18e02116e04df2e10c3ffee0174ae47a",
     "semantic_hash": ""
   },
   "JIGControl.Web/Features/Jigs/JigListPage.razor": {
-    "mtime": 1793263872.3023207,
-    "seen": 1793323373.4862616,
-    "ast_hash": "b67ce0541a3fafdfc8c9944a8103cfe4",
-    "semantic_hash": "b67ce0541a3fafdfc8c9944a8103cfe4"
+    "mtime": 1793950517.1486459,
+    "seen": 1794191030.777712,
+    "ast_hash": "9fa3b29ade4b69d9d8b2423cd16493ab",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/Jigs/JigModels.cs": {
-    "mtime": 1793263869.6332443,
-    "seen": 1793323373.4862616,
-    "ast_hash": "841438d5bba917d482a64b471e0da355",
-    "semantic_hash": "841438d5bba917d482a64b471e0da355"
+    "mtime": 1793950186.6465123,
+    "seen": 1794191030.777712,
+    "ast_hash": "903cb605cbf521afacd640837e9b8535",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/Jigs/JigPhotos.cs": {
-    "mtime": 1793263869.7102997,
-    "seen": 1793323373.4862616,
-    "ast_hash": "fd7268902b5cc30752669c97ed50ace5",
-    "semantic_hash": "fd7268902b5cc30752669c97ed50ace5"
+    "mtime": 1793950175.1806338,
+    "seen": 1794191030.777712,
+    "ast_hash": "a092c661f93ab08a0d39140e7f9e0c86",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/Jigs/ListJigs.cs": {
-    "mtime": 1793263872.0530078,
-    "seen": 1793323373.4862616,
-    "ast_hash": "de00ad876c3d3b08f732aa995632e9ee",
-    "semantic_hash": "de00ad876c3d3b08f732aa995632e9ee"
+    "mtime": 1793345665.9155624,
+    "seen": 1794191030.777712,
+    "ast_hash": "45519b455075627e37ff3ad1df657cc0",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/Jigs/StatusBadge.razor": {
-    "mtime": 1793235999.464968,
-    "seen": 1793323373.4862616,
-    "ast_hash": "64eae6be3a0e04c1a5ec33eb0f5e38cb",
-    "semantic_hash": "64eae6be3a0e04c1a5ec33eb0f5e38cb"
+    "mtime": 1793950511.5675628,
+    "seen": 1794191030.777712,
+    "ast_hash": "7f5d5197540dc2e298c90d1df15e2bc8",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/Reports/Reports.cs": {
-    "mtime": 1793328926.428663,
-    "seen": 1793328947.578672,
-    "ast_hash": "d96f30d01a8fae2cb2c0d12960bf668d",
+    "mtime": 1793345768.6522176,
+    "seen": 1794191030.777712,
+    "ast_hash": "c116c61f27c66f806e692f4e4e0bb3f3",
     "semantic_hash": ""
   },
   "JIGControl.Web/Features/Reports/ReportsPage.razor": {
@@ -491,17 +485,11 @@
     "ast_hash": "7cf5e81160987feb7f7b86e3db4d30de",
     "semantic_hash": ""
   },
-  "JIGControl.Web/Features/Scan/ScanPage.razor": {
-    "mtime": 1793236064.8334098,
-    "seen": 1793323373.4862616,
-    "ast_hash": "96fc4c5989202cb54e1f28545d258a9a",
-    "semantic_hash": "96fc4c5989202cb54e1f28545d258a9a"
-  },
   "JIGControl.Web/Features/Users/Users.cs": {
-    "mtime": 1793236096.233725,
-    "seen": 1793323373.4862616,
-    "ast_hash": "1862a71b5fbecd3fbbcf8228bde979a5",
-    "semantic_hash": "1862a71b5fbecd3fbbcf8228bde979a5"
+    "mtime": 1794377586.4156194,
+    "seen": 1794377630.3917758,
+    "ast_hash": "9ac47aa74eb44c935440f6c66b3e6b03",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/Users/UsersPage.razor": {
     "mtime": 1793236181.7601945,
@@ -516,10 +504,10 @@
     "semantic_hash": "cd6cad013f09734170f7bae30167af8e"
   },
   "JIGControl.Web/JIGControl.Web.csproj": {
-    "mtime": 1793236216.236016,
-    "seen": 1793323373.4862616,
-    "ast_hash": "dd96aa9230f980df41e6de9ccb737cd2",
-    "semantic_hash": "dd96aa9230f980df41e6de9ccb737cd2"
+    "mtime": 1793950192.8760326,
+    "seen": 1794191030.777712,
+    "ast_hash": "42e09377e32e2ea6835a0592642b8537",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Program.cs": {
     "mtime": 1793330966.516346,
@@ -540,10 +528,10 @@
     "semantic_hash": "804b473502a4c415cf75db61c56c32aa"
   },
   "JIGControl.Web/appsettings.json": {
-    "mtime": 1793262437.328798,
-    "seen": 1793323373.4862616,
-    "ast_hash": "e4403e8b94883aeb05284526026e4376",
-    "semantic_hash": "e4403e8b94883aeb05284526026e4376"
+    "mtime": 1793950186.8692737,
+    "seen": 1794191030.777712,
+    "ast_hash": "c9f58b2814f36186eb257a18e5e00b6e",
+    "semantic_hash": ""
   },
   "docs/Architecture.md": {
     "mtime": 1793330351.2635136,
@@ -552,15 +540,15 @@
     "semantic_hash": ""
   },
   "docs/Database.md": {
-    "mtime": 1793328940.6853318,
-    "seen": 1793328947.578672,
-    "ast_hash": "909fb71a1b68615ebfde5f88e1a41ec2",
+    "mtime": 1794377623.688629,
+    "seen": 1794377630.3917758,
+    "ast_hash": "b0d3ee53dc2edbb24c3d4f8b845a8e6c",
     "semantic_hash": ""
   },
   "docs/Flows.md": {
-    "mtime": 1793328789.327999,
-    "seen": 1793328795.4478812,
-    "ast_hash": "f71e5718aea27867314f69079f6cac9a",
+    "mtime": 1793345835.530784,
+    "seen": 1794191030.7935643,
+    "ast_hash": "1adf9aa5ddcd5d8f07671c8e993cdae0",
     "semantic_hash": ""
   },
   "docs/Graphify.md": {
@@ -576,28 +564,28 @@
     "semantic_hash": ""
   },
   "docs/Risks.md": {
-    "mtime": 1793331013.6862402,
-    "seen": 1793331019.8272831,
-    "ast_hash": "71e42cfb4973add34e37e24f6579f956",
+    "mtime": 1793345835.6650984,
+    "seen": 1794191030.7935643,
+    "ast_hash": "403c581fd474598ac5dbd70472719706",
     "semantic_hash": ""
   },
   "docs/Web-App.md": {
-    "mtime": 1793331013.6862402,
-    "seen": 1793331019.8272831,
-    "ast_hash": "b039c2015a601ffacb656dcfb44f9f7c",
+    "mtime": 1794377483.8229096,
+    "seen": 1794377630.3917758,
+    "ast_hash": "ec4a9c84275d30ad83cec962b211cdd7",
     "semantic_hash": ""
   },
   "docs/modules/Account.md": {
-    "mtime": 1793323830.547327,
-    "seen": 1793327161.6674404,
-    "ast_hash": "84b4adf910eb8a2d30e8e05fa591aeb3",
-    "semantic_hash": "84b4adf910eb8a2d30e8e05fa591aeb3"
+    "mtime": 1794377623.5197754,
+    "seen": 1794377630.3917758,
+    "ast_hash": "40c9a7de075cecf2afb6d271e8f4e3bf",
+    "semantic_hash": ""
   },
   "docs/modules/Dashboard.md": {
-    "mtime": 1793323830.5493476,
-    "seen": 1793327161.6674404,
-    "ast_hash": "db4cba92d47ae4d7aade8e18ef87d55b",
-    "semantic_hash": "db4cba92d47ae4d7aade8e18ef87d55b"
+    "mtime": 1793345835.7305028,
+    "seen": 1794191030.7935643,
+    "ast_hash": "4af9f100ac4c7c675a4fbd93b160ff07",
+    "semantic_hash": ""
   },
   "docs/modules/Data-Access.md": {
     "mtime": 1793323830.5523915,
@@ -620,8 +608,8 @@
   "JIGControl.Web/Database/001_jig_image_url.sql": {
     "mtime": 1793263847.2932968,
     "seen": 1793323373.4862616,
-    "ast_hash": "f0d8241103b075d18880de82cc45b3ce",
-    "semantic_hash": "f0d8241103b075d18880de82cc45b3ce"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "JIGControl.Web/Features/NewJigs/NewJigs.cs": {
     "mtime": 1793327505.6177487,
@@ -635,12 +623,6 @@
     "ast_hash": "d81e4bfda69d463720aea90b5ba6779f",
     "semantic_hash": ""
   },
-  "JIGControl.Web/Features/Dashboard/DashboardStats.cs": {
-    "mtime": 1793328736.6498148,
-    "seen": 1793328795.4478812,
-    "ast_hash": "beb9c4cfa58bbbee55bea196066dce2b",
-    "semantic_hash": ""
-  },
   "JIGControl.Web/Features/Missing/Missing.cs": {
     "mtime": 1793328680.6260643,
     "seen": 1793328795.4478812,
@@ -648,15 +630,15 @@
     "semantic_hash": ""
   },
   "JIGControl.Web/Features/Missing/MissingPage.razor": {
-    "mtime": 1793330111.1893988,
-    "seen": 1793330357.7106178,
-    "ast_hash": "798c674c1e95688b6e545d43c0d05e5a",
+    "mtime": 1793345773.030115,
+    "seen": 1794191030.777712,
+    "ast_hash": "750b8faf9dddae42b9e88df238ecf56b",
     "semantic_hash": ""
   },
   "JIGControl.Scanner/Forms/LoginForm.cs": {
-    "mtime": 1793337619.4821892,
-    "seen": 1793337653.6564226,
-    "ast_hash": "893c2edb0b1961211fb3c6aa581c5ed5",
+    "mtime": 1794550152.9868104,
+    "seen": 1794550166.9815078,
+    "ast_hash": "54d426160cc9d94190f2272aa18a6cb6",
     "semantic_hash": ""
   },
   "JIGControl.Scanner/Forms/MissingForm.cs": {
@@ -666,9 +648,9 @@
     "semantic_hash": ""
   },
   "JIGControl.Scanner/Forms/ScanForm.cs": {
-    "mtime": 1793330903.257151,
-    "seen": 1793331019.8272831,
-    "ast_hash": "2c4627756d2a490a6e5678fd6d7e3c9e",
+    "mtime": 1793691677.3379705,
+    "seen": 1794191030.777712,
+    "ast_hash": "42fd689e49daae0ec0cdc3668024d864",
     "semantic_hash": ""
   },
   "JIGControl.Scanner/Forms/Theme.cs": {
@@ -690,51 +672,117 @@
     "semantic_hash": ""
   },
   "JIGControl.Scanner/StationConfig.cs": {
-    "mtime": 1793337580.0695152,
-    "seen": 1793337653.6564226,
-    "ast_hash": "341753308a26452ffa32af16a3732cfe",
+    "mtime": 1794550329.7156806,
+    "seen": 1794550401.4903657,
+    "ast_hash": "5ccb731cbdc510c549c02cfe96fb88d1",
     "semantic_hash": ""
   },
   "JIGControl.Scanner/station.example.json": {
-    "mtime": 1793330903.237022,
-    "seen": 1793331019.8272831,
-    "ast_hash": "e2daa3d9705dad4332ff818985e05eaf",
+    "mtime": 1794550352.0716138,
+    "seen": 1794550401.4903657,
+    "ast_hash": "cd8c066f7fa70928131fbfbd060c694a",
     "semantic_hash": ""
   },
   "JIGControl.Web/Features/Admin/AdminDashboard.cs": {
-    "mtime": 1793330069.523872,
-    "seen": 1793330357.7106178,
-    "ast_hash": "2bbc90f06a13439504d515dc21856525",
+    "mtime": 1794377586.149301,
+    "seen": 1794377630.381978,
+    "ast_hash": "d9d2d4737280aedbcd30b143256f727a",
     "semantic_hash": ""
   },
   "JIGControl.Web/Features/Admin/AdminDashboardPage.razor": {
-    "mtime": 1793330111.054459,
-    "seen": 1793330357.7106178,
-    "ast_hash": "52609767bb2780b3db9b9522a1099576",
+    "mtime": 1793693864.1849253,
+    "seen": 1794191030.777712,
+    "ast_hash": "e3dd729e2110cbea06a01a33b0593656",
     "semantic_hash": ""
   },
   "docs/Scanner.md": {
-    "mtime": 1793337642.6778202,
-    "seen": 1793337653.6564226,
-    "ast_hash": "8640236f4729b9ec7615d86efea6c2ed",
+    "mtime": 1794550393.3932672,
+    "seen": 1794550401.5062647,
+    "ast_hash": "8f70455e4dc96c179ea3ea800b6f2c7d",
     "semantic_hash": ""
   },
   "JIGControl.Scanner/ScannerApi.cs": {
-    "mtime": 1793337580.2119143,
-    "seen": 1793337653.6564226,
-    "ast_hash": "23ab41c8eb6f5d9eaaa47cd04783e149",
+    "mtime": 1794550341.841387,
+    "seen": 1794550401.4903657,
+    "ast_hash": "c9ee6d549a61c8d4f3ab74c57706695d",
     "semantic_hash": ""
   },
   "JIGControl.Web/Features/Api/ApiEndpoints.cs": {
-    "mtime": 1793330857.0035217,
-    "seen": 1793331019.8272831,
-    "ast_hash": "af102bb4216f89aac18e23e0aad34449",
+    "mtime": 1794190920.2623644,
+    "seen": 1794191030.777712,
+    "ast_hash": "1924839d74007dd7cc404b34a91c146d",
     "semantic_hash": ""
   },
   "JIGControl.Scanner/Forms/SettingsForm.cs": {
-    "mtime": 1793337597.640916,
-    "seen": 1793337653.6564226,
-    "ast_hash": "3dd816e425178f744cbd353868902ca7",
+    "mtime": 1794550351.9010212,
+    "seen": 1794550401.4903657,
+    "ast_hash": "95108ab10bfe7b2aeb733ff67a89290c",
+    "semantic_hash": ""
+  },
+  "JIGControl.Scanner/Forms/JigEditForm.cs": {
+    "mtime": 1793691725.3255947,
+    "seen": 1794191030.777712,
+    "ast_hash": "b8148afbcbbd20c3c84d9ccaf0651fe8",
+    "semantic_hash": ""
+  },
+  "JIGControl.Scanner/Forms/JigsForm.cs": {
+    "mtime": 1793691529.421901,
+    "seen": 1794191030.777712,
+    "ast_hash": "5192f48e5e652cd486a120f7aab45584",
+    "semantic_hash": ""
+  },
+  "JIGControl.Web/Features/Admin/BurnUpChart.razor": {
+    "mtime": 1793693928.8227074,
+    "seen": 1794191030.777712,
+    "ast_hash": "7fde6ebed658847a9fac6e154d53e0a0",
+    "semantic_hash": ""
+  },
+  "JIGControl.Web/Features/Admin/DonutChart.razor": {
+    "mtime": 1793694028.584936,
+    "seen": 1794191030.777712,
+    "ast_hash": "0fbf1054ee84a219e14b57cd856794a4",
+    "semantic_hash": ""
+  },
+  "JIGControl.Web/Features/Admin/MonthColumnsChart.razor": {
+    "mtime": 1793693928.8285189,
+    "seen": 1794191030.777712,
+    "ast_hash": "b82edc3839528789bf443069c9ab3676",
+    "semantic_hash": ""
+  },
+  "JIGControl.Web/Features/Admin/ProgressRing.razor": {
+    "mtime": 1793693813.4247797,
+    "seen": 1794191030.777712,
+    "ast_hash": "a48b91111452fe46cb2e4f050042afba",
+    "semantic_hash": ""
+  },
+  "JIGControl.Web/Features/Admin/Sparkline.razor": {
+    "mtime": 1793693813.9080942,
+    "seen": 1794191030.777712,
+    "ast_hash": "08fb34f478d81add533b6df38639c769",
+    "semantic_hash": ""
+  },
+  "JIGControl.Web/Features/Jigs/JigAttachments.cs": {
+    "mtime": 1794377586.3475244,
+    "seen": 1794377630.381978,
+    "ast_hash": "46f15e53b430ef8c94bbf4efa0660aa4",
+    "semantic_hash": ""
+  },
+  "JIGControl.Web/Features/Jigs/JigCard.razor": {
+    "mtime": 1793950637.384303,
+    "seen": 1794191030.777712,
+    "ast_hash": "2d1c130d194a6e6188a7f99d55714797",
+    "semantic_hash": ""
+  },
+  "JIGControl.Web/dotnet-tools.json": {
+    "mtime": 1793663939.5618048,
+    "seen": 1794191030.777712,
+    "ast_hash": "6b229f907365e56e0ba992691e9244f8",
+    "semantic_hash": ""
+  },
+  "JIGControl.Scanner/ServerTrust.cs": {
+    "mtime": 1794550341.5932512,
+    "seen": 1794550401.4903657,
+    "ast_hash": "b8f8853d52d1eadbe1a85c53d3d0ea38",
     "semantic_hash": ""
   }
 }
