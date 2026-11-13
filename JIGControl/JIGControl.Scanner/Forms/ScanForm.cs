@@ -39,7 +39,7 @@ public sealed class ScanForm : Form
         Font = Theme.Base;
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(900, 640);
-        Size = new Size(1100, 760);
+        Size = new Size(1100, 840);
         BackColor = Color.White;
         KeyPreview = true;
 
@@ -75,7 +75,7 @@ public sealed class ScanForm : Form
         var title = new Label
         {
             Text = $"JIG Scanner  ·  {_section}", ForeColor = Color.White, Font = Theme.Title,
-            Dock = DockStyle.Left, AutoSize = false, Width = 500, TextAlign = ContentAlignment.MiddleLeft,
+            Dock = DockStyle.Left, AutoSize = false, Width = 360, TextAlign = ContentAlignment.MiddleLeft,
         };
         var right = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Padding = new Padding(0, 12, 0, 0) };
         var jigs = Theme.FlatButton("JIG Master List", Color.White);
@@ -145,27 +145,39 @@ public sealed class ScanForm : Form
 
     private Control BuildInstructions()
     {
-        // Scrolls when the window is too short for the whole text.
-        var box = new Panel { Dock = DockStyle.Right, Width = 320, BackColor = Color.WhiteSmoke, Padding = new Padding(14, 10, 14, 10), AutoScroll = true };
-        // Docked Top controls stack in reverse order of adding.
-        box.Controls.Add(new Label
+        // Each block sizes itself to its text; the panel scrolls when the window is too short.
+        const int textWidth = 322;
+        var box = new FlowLayoutPanel
         {
-            Dock = DockStyle.Top, Height = 190, ForeColor = Color.Black,
-            Text =
-                "1.  Choose the JIG's condition in Status.\n" +
-                "2.  Scan the JIG's QR label (the scanner presses Enter).\n" +
-                "3.  Green = recorded. Red = not recorded; read the message.\n\n" +
-                $"•  Only {_section} JIGs can be scanned here.\n" +
-                "•  New JIG or wrong details? Use JIG Master List.",
-        });
-        box.Controls.Add(new Label
+            Dock = DockStyle.Right, Width = 370, BackColor = Color.WhiteSmoke, Padding = new Padding(14, 10, 8, 10),
+            FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true,
+        };
+        Label Block(string text, Font? font = null, Color? fore = null, Color? back = null, int padding = 0, int top = 0) => new()
         {
-            Dock = DockStyle.Top, Height = 80, BackColor = Theme.ErrorBack, ForeColor = Theme.ErrorText,
-            Font = new Font("Segoe UI Semibold", 10.5f), Padding = new Padding(8, 6, 8, 6),
-            Text = "Each JIG can be scanned only ONCE per month. A second scan in the same month is rejected.",
-        });
-        box.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 6 });
-        box.Controls.Add(new Label { Text = "How to scan", Dock = DockStyle.Top, Height = 28, Font = new Font("Segoe UI Semibold", 11.5f), ForeColor = Theme.Brand });
+            Text = text, AutoSize = true, MaximumSize = new Size(textWidth, 0), MinimumSize = back is null ? Size.Empty : new Size(textWidth, 0),
+            Font = font ?? Theme.Base, ForeColor = fore ?? Color.Black, BackColor = back ?? Color.Transparent,
+            Padding = new Padding(padding), Margin = new Padding(0, top, 0, 0),
+        };
+        var heading = new Font("Segoe UI Semibold", 11.5f);
+
+        box.Controls.Add(Block("How to scan", heading, Theme.Brand));
+        box.Controls.Add(Block("Each JIG can be scanned only ONCE per month. A second scan in the same month is rejected.",
+            new Font("Segoe UI Semibold", 10.5f), Theme.ErrorText, Theme.ErrorBack, padding: 8, top: 6));
+        box.Controls.Add(Block(
+            "1.  Choose the JIG's condition in Status.\n" +
+            "2.  Scan the JIG's QR label.\n" +
+            "3.  Green = recorded. Red = read the message.", top: 8));
+        box.Controls.Add(Block(
+            $"•  Only {_section} JIGs can be scanned here.\n" +
+            "•  New JIG or wrong details? Use JIG Master List.", top: 8));
+
+        box.Controls.Add(Block("Damaged or missing QR label?", heading, Theme.Brand, top: 18));
+        box.Controls.Add(Block(
+            "1.  Open JIG Master List (top right).\n" +
+            "2.  Find the JIG: search or scan its QR.\n" +
+            "3.  Request sticker → tap a reason → Send.", top: 6));
+        box.Controls.Add(Block("☎  Then call IT at Local 702 to notify them.",
+            new Font("Segoe UI Semibold", 10f), Color.FromArgb(0x8A, 0x5A, 0x00), Color.FromArgb(0xFF, 0xF4, 0xCE), padding: 8, top: 8));
         return box;
     }
 

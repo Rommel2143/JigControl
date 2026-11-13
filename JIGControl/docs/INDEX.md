@@ -1,24 +1,22 @@
 # JIGControl — Vault Index
 
-System for tracking QC **JIGs** (fixtures): master list, monthly QR-scan inventory, missing-JIG reports, user accounts. Two front ends on one MySQL DB:
-- **Desktop** — C# WinForms, .NET Framework 4.8, namespace `QCInventoryF2` (`SystemFramework/`)
-- **Web** — Blazor Server, .NET 10, namespace `JIGControl.Web` (`JIGControl.Web/`)
-- **Scanner** — WinForms, .NET 10, namespace `JIGControl.Scanner` (`JIGControl.Scanner/`), one section per station
+System for tracking QC **JIGs** (fixtures): master list with photos and PDFs, monthly QR-scan inventory, missing-JIG reports, QR sticker requests, user accounts. Two apps on one MySQL/MariaDB database (`jigmonitoring`):
+- **Web** — Blazor Server, .NET 10, `JIGControl.Web/` — the admin/office app and the JSON API, hosted on IIS at `https://jigmonitoring.ptrci.local`
+- **Scanner** — WinForms, .NET 10, `JIGControl.Scanner/` — the scanning station, one section per PC, talks only to the web `/api`
+
+The old .NET Framework WinForms desktop app (`SystemFramework/`, namespace `QCInventoryF2`) was **removed on 2026-11-13**; it is still in git history before that date.
 
 ## Start here
-- [[Architecture]] — layers, startup, navigation shell
-- [[Database]] — MySQL schema & every query location
-- [[Flows]] — login, monthly scan, reporting, auto-update
-- [[Risks]] — security & code-quality issues found (WinForms #1–5, web #6–10; #6–7 fixed)
+- [[Architecture]] — how the two apps fit together
+- [[Database]] — tables, month logic, migrations
+- [[Flows]] — login, monthly scan, stickers, photos, reports
+- [[Web-App]] — routes, API, photos/PDFs, sticker requests, setup
+- [[Scanner]] — station setup (out of the box), screens, scan rules
+- [[Risks]] — security & code-quality findings
 - [[Graphify]] — how to query the knowledge graph
-- [[Web-App]] — Blazor .NET 10 web version (VSA, Dapper, Fluent UI, JIG photos)
-- [[Scanner]] — .NET 10 WinForms scanning station, locked to one section per PC, uses the web `/api`
-
-## Modules
-- [[modules/Account]] · [[modules/JIG]] · [[modules/Reporting]] · [[modules/Dashboard]] · [[modules/Data-Access]]
 
 ## Stack
-**Desktop:** WinForms + **Guna.UI2** 2.0.4.7 · **MySql.Data** 9.7 · **ClosedXML** 0.105 (Excel export) · **Microsoft.Reporting.WinForms** (RDLC) · solution `JIGControl.slnx` → project `SystemFramework/JIGControl.csproj`.
-**Web:** Blazor Server .NET 10 · Fluent UI Blazor 4.14.5 · Dapper 2.1.89 · MySqlConnector 2.6.2 · ClosedXML 0.105.1 · project `JIGControl.Web/JIGControl.Web.csproj`.
-
-_Last refreshed 2026-10-30 (graph built from commit `4c70094`)._
+**Web:** Blazor Server .NET 10 · Fluent UI Blazor 4.14.5 · Dapper 2.1.89 · MySqlConnector 2.6.2 · ClosedXML 0.105.1 · `JIGControl.Web/JIGControl.Web.csproj`.
+**Scanner:** WinForms .NET 10, no NuGet packages (HttpClient + System.Text.Json) · `JIGControl.Scanner/JIGControl.Scanner.csproj`.
+Solution: `JIGControl.slnx` (both projects).
+**Sticker printing:** separate app **PrintLabel** (repo `D:\GIT Repos\SmallSticker`, VB.NET + Crystal Reports) prints the JIG QR stickers from the pending sticker requests; see [[Web-App]] → Printing stickers.

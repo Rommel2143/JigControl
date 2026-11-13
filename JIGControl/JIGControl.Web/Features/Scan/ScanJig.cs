@@ -6,7 +6,7 @@ namespace JIGControl.Web.Features.Scan;
 
 public sealed record ScanResult(bool Ok, string Message);
 
-/// Same rules as the WinForms JIGQueries.InsertJIG: QR must be "TRCJIG|<jig_id>",
+/// Scan rules: QR must be "TRCJIG|<jig_id>",
 /// the JIG must exist, and the DB unique index blocks a second scan in the same month.
 /// With requiredSection (scanning stations via the API), JIGs of other sections are rejected.
 public sealed class ScanJigHandler(IDbConnectionFactory db)

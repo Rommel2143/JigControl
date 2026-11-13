@@ -1,170 +1,160 @@
 # Graph Report - JIGControl  (2026-11-13)
 
 ## Corpus Check
-- 131 files · ~45,341 words
+- 85 files · ~27,230 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 32 file(s) not represented in the graph (top: .resx 18, (none) 3, .rdlc 3)
+- Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .css 2)
 
 ## Summary
-- 1315 nodes · 2492 edges · 87 communities (67 shown, 20 thin omitted)
-- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 238 edges (avg confidence: 0.89)
+- 1005 nodes · 1447 edges · 141 communities (63 shown, 78 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 121 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d9116560`
+- Built from commit: `5b9b16b0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- WinForms Namespaces & Deps
-- InventoryQueries.cs
-- JIG_SummaryRow
-- Add User & Account Forms
-- JIG Data Typed Row
+- Error.razor
+- IDbConnectionFactory
+- Task
 - Web JIG Edit & Photo UI
-- EventArgs
+- JigsForm
 - Reports.cs
-- Row Change Events
 - Web Inventory Page
 - AdminDashboardPage.razor
 - Web Users Admin Page
-- JIG Missing Table
-- DashboardCards
-- JIG Inventory Screen
-- AddJigAttachmentHandler.Handle
-- subFrame
-- JIG Data Table
+- MonthCardsHandler
+- JigAttachments.cs
+- MissingJigRow
 - Web Account Page
-- Add JIG Form
 - DB Connection (Both Apps)
 - Launch Settings
-- Resources & Settings
-- ManageJIG
-- ScannerApi.cs
-- JIG Summary Table
+- StickerRequestsPage.razor
+- StickerRequest
 - Web Reports Page
 - Web Main Layout
-- Shared Month Logic
+- jig_inventory table
 - Components/_Imports.razor
-- NewJigsPage.razor
+- JigAttachment
 - ScanForm
 - MissingPage.razor
-- Manage Other Users
-- Web Login Page
+- LoginPage.razor
 - Vault Architecture Docs
-- setSection
+- StickerRequestRow
+- JigItem
 - Stack & Excel Export
 - JIGControl.Web (Blazor)
 - Web Project & Packages
-- DateTime
-- JIGControl.Web/Program.cs
-- Users & Passwords
+- AdminDashboard.cs
+- ScannedRow
+- User static session class (UserID, UserName, isAdmin, userSection)
 - JigListPage.razor
-- ScannerApi
+- JigEditForm
 - Reconnect Modal JS
-- ReportDataset
+- Jig
 - Web Routing
 - StationConfig
 - Login Flows (Both Apps)
 - Web App Root
-- UserRow Model
+- ScannerApi.EnsureOkAsync
+- JigCommands.cs
+- Users.cs
 - Vault Index
+- Db.cs
 - Minor Cluster 61
-- JIG module
+- NewJigRow
 - Minor Cluster 63
 - Minor Cluster 64
-- JIGInventory
+- Reporting flow (RDLC ReportViewer)
+- JIGControl.Web.Common
+- ScannerApi.cs
+- NewJigs.cs
+- subFrame (nav shell)
+- Risk #3: SQL injection via string-interpolated queries
 - IDbConnectionFactory
-- dbQueries
-- Form
-- Operator
-- MissingJigRow
 - JIGControl.Scanner.Forms
-- ApiEndpoints.MapApiEndpoints
-- JigsForm
-- JigAttachment
-- Jig
+- ApiEndpoints.cs
+- MissingRow
 - BurnUpChart.razor
 - DonutChart.razor
 - jig_inventory table
 - JIGControl.Scanner (scanning station)
 - MonthColumnsChart.razor
-- LoginUser
+- Operator
 - jig_masterlist.imageUrl (001_jig_image_url.sql)
 - JigCard.razor
 - ProgressRing.razor
 - Sparkline.razor
-- Theme.FlatButton
+- StickerRequestDialog
+- Risk #4: Inconsistent error handling in dbQueries
+- ChangePasswordHandler / UpdateProfileHandler
+- ListJigsHandler / GetJigHandler / Create/Update/DeleteJigHandler
+- ListScannedHandler
+- SectionSummaryHandler
+- AddUserHandler / ListUsersHandler / ResetPasswordHandler
+- LoginUser
+- ScanRow
+- MissingRow
+- ScannerApi.RequestStickerAsync
+- NavigationManager
 
 ## God Nodes (most connected - your core abstractions)
-1. `ReportDataset` - 48 edges
-2. `JIG_DataDataTable` - 29 edges
-3. `subFrame` - 28 edges
-4. `JIG_DataRow` - 28 edges
-5. `JIG_MissingDataTable` - 26 edges
-6. `JIG_SummaryDataTable` - 25 edges
-7. `AddJIG` - 24 edges
-8. `ScannerApi` - 22 edges
-9. `ManageJIG` - 22 edges
-10. `ScanForm` - 22 edges
+1. `JigsForm` - 30 edges
+2. `ScannerApi` - 23 edges
+3. `ScanForm` - 22 edges
+4. `JIGControl.Web.Common` - 21 edges
+5. `StickerRequestRow` - 19 edges
+6. `StickerRequestDialog` - 16 edges
+7. `StationConfig` - 15 edges
+8. `StickerRequest` - 15 edges
+9. `JigEditForm` - 15 edges
+10. `LoginForm` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Code` --references--> `SessionExpiredException`  [INFERRED]
   docs/Scanner.md → JIGControl.Scanner/ScannerApi.cs
-- `Reporting module` --references--> `JIG_MissingDataTable`  [INFERRED]
-  docs/modules/Reporting.md → SystemFramework/JIG/Reporting/ReportDataset.Designer.cs
-- `Architecture` --references--> `subFrame`  [INFERRED]
-  docs/Architecture.md → SystemFramework/subFrame.Designer.cs
-- `Auto-update` --references--> `subFrame`  [INFERRED]
-  docs/Flows.md → SystemFramework/subFrame.Designer.cs
-- `Login` --references--> `subFrame`  [INFERRED]
-  docs/Flows.md → SystemFramework/subFrame.Designer.cs
+- `Scan rules (server side, `ScanJigHandler` via `POST /api/scans`)` --references--> `ScanJigHandler`  [INFERRED]
+  docs/Scanner.md → JIGControl.Web/Features/Scan/ScanJig.cs
+- `Layout` --references--> `SliceRegistration`  [INFERRED]
+  docs/Web-App.md → JIGControl.Web/Common/SliceRegistration.cs
+- `MySqlConnectionFactory (ConnectionStrings:JigDb user-secrets)` --semantically_similar_to--> `Database/conString.cs (hard-coded connection string)`  [INFERRED] [semantically similar]
+  docs/Web-App.md → docs/Database.md
+- `InserttoDB` --shares_data_with--> `jig_inventory table`  [INFERRED]
+  docs/Flows.md → docs/Database.md
 
 ## Import Cycles
 - None detected.
 
 ## Hyperedges (group relationships)
-- **Shared per-month inventory logic** — docs_database_month_logic, docs_modules_jig_jiginventory, docs_modules_reporting_reportdataset, docs_modules_dashboard_dashboard, docs_web_app_listmissinghandler, docs_database_missing_jig_definition [EXTRACTED 1.00]
 - **Web JIG photo storage** — docs_web_app_uploadjigphotohandler, docs_web_app_photostorage, docs_web_app_jigphotoendpoints, docs_database_imageurl_column, docs_risks_photo_upload_content_trust [INFERRED 0.85]
-- **Monthly QR scan pipeline (both apps)** — docs_modules_jig_jiginventory, docs_modules_jig_jigqueries_insertjig, docs_web_app_scanjighandler, docs_database_qr_code_format, docs_database_unique_monthly_scan_constraint, docs_database_jig_inventory [INFERRED 0.95]
 
-## Communities (87 total, 20 thin omitted)
+## Communities (141 total, 78 thin omitted)
 
-### Community 0 - "WinForms Namespaces & Deps"
+### Community 0 - "Error.razor"
+Cohesion: 0.50
+Nodes (3): OnInitialized, PageTitle, System.Diagnostics
+
+### Community 1 - "IDbConnectionFactory"
 Cohesion: 0.14
-Nodes (12): QCInventoryF2.Database, QCInventoryF2.Model, QCInventoryF2.usercontrol, QCInventoryF2.JIG.Reporting, QCInventoryF2.JIG, QCInventoryF2.Reports, QCInventoryF2, QCInventoryF2.Account (+4 more)
+Nodes (15): JIGControl.Web.Features.Inventory, JIGControl.Web.Features.Account, JIGControl.Web.Features.Users, ChangePasswordHandler, UpdateProfileHandler, ListMissingHandler, ListScannedHandler, ListStickerRequestsHandler (+7 more)
 
-### Community 1 - "InventoryQueries.cs"
-Cohesion: 0.11
-Nodes (17): JIGControl.Web.Features.Inventory, ListMissingHandler, ListScannedHandler, MissingRow, ControlNo, JigId, Partcode, Partname (+9 more)
-
-### Community 2 - "JIG_SummaryRow"
-Cohesion: 0.10
-Nodes (11): JIG_MissingRow, control_no, jig_id, partcode, partname, section, JIG_SummaryRow, percentage (+3 more)
-
-### Community 4 - "Add User & Account Forms"
-Cohesion: 0.09
-Nodes (7): Account module, accountSettings, AddUser, changeCredentials, changePassword, manageOtherUser, User
-
-### Community 6 - "JIG Data Typed Row"
-Cohesion: 0.11
-Nodes (9): JIG_DataRow, control_no, inventory_status, jig_id, partcode, partname, section, timestamp (+1 more)
+### Community 3 - "Task"
+Cohesion: 0.08
+Nodes (7): PhotoStorage, UploadsRoot, ApiEndpoints, ApiError, ApiJigSave, JigPhotoEndpoints, StickerRequests
 
 ### Community 7 - "Web JIG Edit & Photo UI"
 Cohesion: 0.06
-Nodes (25): ChildContent, FluentInputFile, FluentInputFileEventArgs, FluentProgress, JigAttachment, DeleteAsync, OnAttachmentsUploadedAsync, OnParametersSetAsync (+17 more)
+Nodes (26): ChildContent, FluentCard, FluentIcon, FluentInputFile, FluentInputFileEventArgs, FluentProgress, FluentStack, FluentTextField (+18 more)
 
-### Community 8 - "EventArgs"
-Cohesion: 0.09
-Nodes (5): Risks & Findings, MissingJigReport, printData, printGraph, ReportDataset
+### Community 8 - "JigsForm"
+Cohesion: 0.17
+Nodes (3): JigsForm, Expired, Selected
 
 ### Community 9 - "Reports.cs"
 Cohesion: 0.11
-Nodes (16): JIGControl.Web.Features.Missing, MonthCard, Percentage, ScanMonth, ScanYear, TotalMaster, TotalScanned, MonthCardsHandler (+8 more)
-
-### Community 10 - "Row Change Events"
-Cohesion: 0.13
-Nodes (9): JIG_DataRowChangeEvent, Action, Row, JIG_MissingRowChangeEvent, Action, Row, JIG_SummaryRowChangeEvent, Action (+1 more)
+Nodes (16): JIGControl.Web.Features.NewJigs, MonthCard, Percentage, ScanMonth, ScanYear, TotalMaster, TotalScanned, MonthCardsHandler (+8 more)
 
 ### Community 11 - "Web Inventory Page"
 Cohesion: 0.10
@@ -172,51 +162,39 @@ Nodes (17): FluentTab, FluentTabs, ExportUrl, LoadAsync, OnInitializedAsync, Flu
 
 ### Community 12 - "AdminDashboardPage.razor"
 Cohesion: 0.08
-Nodes (23): BurnUpChart, DonutChart, Bar, LoadAsync, MissingUrl, OnInitializedAsync, PaceInfo, Pct (+15 more)
+Nodes (24): BurnUpChart, DonutChart, Bar, LoadAsync, MissingUrl, OnInitializedAsync, PaceInfo, Pct (+16 more)
 
 ### Community 13 - "Web Users Admin Page"
 Cohesion: 0.11
 Nodes (14): AddAsync, OnInitializedAsync, FluentButton, FluentCard, FluentDataGrid, FluentProgressRing, FluentStack, FluentTextField (+6 more)
 
-### Community 14 - "JIG Missing Table"
-Cohesion: 0.13
-Nodes (7): JIG_MissingDataTable, control_noColumn, Count, jig_idColumn, partcodeColumn, partnameColumn, sectionColumn
+### Community 17 - "JigAttachments.cs"
+Cohesion: 0.33
+Nodes (5): AddJigAttachmentHandler, JigAttachments, ListJigAttachmentsHandler, RemoveJigAttachmentHandler, DeleteJigHandler
 
-### Community 15 - "DashboardCards"
-Cohesion: 0.09
-Nodes (11): Login (dialog), MainFrame, Program.Main, subFrame (nav shell), Auto-update, Dashboard, DashboardCards (LoadSummary), Risk #5: Update exe run from network share without signature check (+3 more)
-
-### Community 17 - "AddJigAttachmentHandler.Handle"
+### Community 18 - "MissingJigRow"
 Cohesion: 0.20
-Nodes (4): PhotoStorage, UploadsRoot, JigAttachments, DeleteJigHandler
-
-### Community 19 - "JIG Data Table"
-Cohesion: 0.14
-Nodes (10): JIG_DataDataTable, control_noColumn, Count, inventory_statusColumn, jig_idColumn, partcodeColumn, partnameColumn, sectionColumn (+2 more)
+Nodes (10): MissingJigRow, ControlNo, DateAdded, JigId, LastScanned, LastScanStatus, Partcode, Partname (+2 more)
 
 ### Community 20 - "Web Account Page"
 Cohesion: 0.14
 Nodes (10): ChangePasswordAsync, OnInitializedAsync, AuthenticationState, FluentButton, FluentCard, FluentStack, FluentTextField, PageTitle (+2 more)
 
 ### Community 22 - "DB Connection (Both Apps)"
-Cohesion: 0.14
-Nodes (14): IDbConnectionFactory, MainLayout, Database/conString.cs (hard-coded connection string), MySQL server PTI-027s, DB trcsystem, Common/Db.cs (IDbConnectionFactory + Dapper), conString.ConnectionString / GetConnection(), dbQueries (LoadGrid, LoadComboBox, GetDataTable, ExecuteScalar), Risk #1: Hard-coded DB credentials (+6 more)
+Cohesion: 0.18
+Nodes (10): IDbConnectionFactory, MainLayout, Database/conString.cs (hard-coded connection string), MySQL server PTI-027s, DB trcsystem, Risk #1: Hard-coded DB credentials, Feature *Handler classes (Dapper SQL), Lookups (sections, statuses), MySqlConnectionFactory (ConnectionStrings:JigDb user-secrets) (+2 more)
 
 ### Community 23 - "Launch Settings"
 Cohesion: 0.13
 Nodes (15): ASPNETCORE_ENVIRONMENT, applicationUrl, commandName, dotnetRunMessages, environmentVariables, launchBrowser, applicationUrl, commandName (+7 more)
 
-### Community 24 - "Resources & Settings"
-Cohesion: 0.13
-Nodes (9): QCInventoryF2.Properties, Resources, Culture, deleteKey, ResourceManager, trash_bin, Settings, Default (+1 more)
+### Community 25 - "StickerRequestsPage.razor"
+Cohesion: 0.07
+Nodes (24): FluentCheckbox, FluentDataGrid, FluentDivider, FluentMessageBar, FluentPaginator, FluentSearch, CountFor, LoadAsync (+16 more)
 
-### Community 26 - "ScannerApi.cs"
-Cohesion: 0.11
-Nodes (14): MissingRow, ControlNo, LastScanned, Partcode, Partname, Status, Progress, ScanResult (+6 more)
-
-### Community 27 - "JIG Summary Table"
-Cohesion: 0.16
-Nodes (7): Reporting module, JIG_SummaryDataTable, Count, percentageColumn, sectionColumn, total_jigColumn, total_missingColumn
+### Community 26 - "StickerRequest"
+Cohesion: 0.17
+Nodes (12): StickerRequest, ControlNo, HandledAt, JigId, Partcode, Partname, Reason, Remarks (+4 more)
 
 ### Community 28 - "Web Reports Page"
 Cohesion: 0.13
@@ -226,77 +204,81 @@ Nodes (13): LoadAsync, OnInitializedAsync, FluentAnchor, FluentCard, FluentDataG
 Cohesion: 0.11
 Nodes (17): AntiforgeryToken, AuthorizeView, FluentDesignTheme, FluentDialogProvider, FluentMenu, FluentMenuItem, FluentMenuProvider, FluentMessageBarProvider (+9 more)
 
-### Community 30 - "Shared Month Logic"
-Cohesion: 0.13
-Nodes (17): jig_masterlist table, Missing JIG = existed by the 1st, no scan row that month, Microsoft.Reporting.WinForms (RDLC), AddJIG, JIGInventory, JIGQueries.InsertJIG / InserttoDB, ManageJIG, Model.JIG (getDetails) (+9 more)
+### Community 30 - "jig_inventory table"
+Cohesion: 0.29
+Nodes (7): jig_inventory table, jig_masterlist table, Missing JIG = existed by the 1st, no scan row that month, trc_user.jig_users table, InserttoDB, Risk #2: Plain-text passwords; ResetPassword sets empty, ListMissingHandler
 
 ### Community 31 - "Components/_Imports.razor"
 Cohesion: 0.07
 Nodes (26): JIGControl.Web, JIGControl.Web.Components, JIGControl.Web.Components.Layout, Microsoft.AspNetCore.Authorization, Microsoft.AspNetCore.Components.Authorization, Microsoft.AspNetCore.Components.Forms, Microsoft.AspNetCore.Components.Routing, Microsoft.AspNetCore.Components.Web (+18 more)
 
-### Community 32 - "NewJigsPage.razor"
-Cohesion: 0.10
-Nodes (17): LoadYearAsync, OnInitializedAsync, FluentAnchor, FluentCard, FluentDataGrid, FluentDivider, FluentNumberField, FluentPaginator (+9 more)
+### Community 32 - "JigAttachment"
+Cohesion: 0.20
+Nodes (10): JigAttachment, AttachmentId, FileUrl, IsImage, JigId, Kind, OriginalName, SizeBytes (+2 more)
 
 ### Community 34 - "MissingPage.razor"
-Cohesion: 0.08
-Nodes (21): Bar, LoadAsync, OnInitializedAsync, FluentAnchor, FluentCard, FluentDataGrid, FluentDivider, FluentNumberField (+13 more)
+Cohesion: 0.04
+Nodes (38): Bar, LoadAsync, OnInitializedAsync, FluentAnchor, FluentCard, FluentDataGrid, FluentDivider, FluentNumberField (+30 more)
 
-### Community 36 - "Web Login Page"
-Cohesion: 0.14
-Nodes (10): DataAnnotationsValidator, EditForm, InputText, OnInitialized, OnInitialized, PageTitle, SignInAsync, route:/login (+2 more)
+### Community 36 - "LoginPage.razor"
+Cohesion: 0.08
+Nodes (14): DataAnnotationsValidator, EditForm, InputText, AppClaims, ClaimsPrincipalExtensions, AuthEndpoints, OnInitialized, PageTitle (+6 more)
 
 ### Community 37 - "Vault Architecture Docs"
-Cohesion: 0.26
-Nodes (5): Database, Flows, Monthly JIG scan, Web JIG photo upload flow, Graphify knowledge graph
+Cohesion: 0.22
+Nodes (7): Architecture, Database, Web Excel export (/reports/export), Web JIG photo upload flow, Graphify knowledge graph, Risk #6: Web JIG delete not admin-gated, Risks & Findings
+
+### Community 38 - "StickerRequestRow"
+Cohesion: 0.13
+Nodes (15): StickerRequestRow, ControlNo, HandledAt, HandledBy, JigId, Partcode, Partname, QrCode (+7 more)
+
+### Community 39 - "JigItem"
+Cohesion: 0.20
+Nodes (10): JigItem, ControlNo, ImageUrl, JigId, Partcode, Partname, PhotoSrc, Section (+2 more)
 
 ### Community 40 - "Stack & Excel Export"
-Cohesion: 0.15
-Nodes (13): Reporting flow (RDLC ReportViewer), Reports.ExportData.ToExcel, Web Excel export (/reports/export), Blazor Server web app (JIGControl.Web, .NET 10), ClosedXML (Excel export), Dapper 2.1.89, Fluent UI Blazor 4.14.5, Guna.UI2 2.0.4.7 (+5 more)
+Cohesion: 0.20
+Nodes (10): Blazor Server web app (JIGControl.Web, .NET 10), ClosedXML (Excel export), Dapper 2.1.89, Fluent UI Blazor 4.14.5, Guna.UI2 2.0.4.7, JIGControl system (QC JIG tracking), Microsoft.Reporting.WinForms (RDLC), MySql.Data 9.7 (+2 more)
 
 ### Community 41 - "JIGControl.Web (Blazor)"
 Cohesion: 0.22
 Nodes (6): Carried-over risks, JIG photos, JIGControl.Web (Blazor), Layout, Setup, SliceRegistration
 
 ### Community 42 - "Web Project & Packages"
-Cohesion: 0.15
-Nodes (10): net10.0, net10.0-windows, JIGControl.Scanner, ClosedXML (0.105.1), Dapper (2.1.89), Microsoft.FluentUI.AspNetCore.Components (4.14.5), Microsoft.FluentUI.AspNetCore.Components.Icons (4.14.5), MySqlConnector (2.6.2) (+2 more)
+Cohesion: 0.17
+Nodes (11): net10.0, net10.0-windows, JIGControl.Scanner, JIGControl.Web, ClosedXML (0.105.1), Dapper (2.1.89), Microsoft.FluentUI.AspNetCore.Components (4.14.5), Microsoft.FluentUI.AspNetCore.Components.Icons (4.14.5) (+3 more)
 
-### Community 43 - "DateTime"
-Cohesion: 0.36
+### Community 43 - "AdminDashboard.cs"
+Cohesion: 0.38
 Nodes (9): JIGControl.Web.Features.Admin, AdminActivity, AdminDashboardHandler, DayActivity, LabelCount, MonthTrend, Percentage, ScannerActivity (+1 more)
 
-### Community 44 - "JIGControl.Web/Program.cs"
-Cohesion: 0.09
-Nodes (9): JIGControl.Web.Features.Auth, JIGControl.Web.Features.Reports, JIGControl.Web.Features.Api, AppClaims, ClaimsPrincipalExtensions, AuthEndpoints, JigPhotoEndpoints, Microsoft.AspNetCore.Authentication (+1 more)
-
-### Community 45 - "Users & Passwords"
+### Community 44 - "ScannedRow"
 Cohesion: 0.25
-Nodes (9): User static session class (UserID, UserName, isAdmin, userSection), trc_user.jig_users table, accountSettings / changePassword / changeCredentials / setSection, AddUser, manageOtherUser, User (getUser, ChangePassword, ResetPassword, UpdateCredential), Risk #2: Plain-text passwords; ResetPassword sets empty, ChangePasswordHandler / UpdateProfileHandler (+1 more)
+Nodes (8): ScannedRow, ControlNo, InventoryStatus, Partname, RecordId, Section, Timestamp, User
 
 ### Community 46 - "JigListPage.razor"
 Cohesion: 0.09
 Nodes (20): JigCard, LoadAsync, NewJig, OnInitializedAsync, OpenRow, FluentButton, FluentDataGrid, FluentDivider (+12 more)
 
-### Community 47 - "ScannerApi"
-Cohesion: 0.16
-Nodes (4): ApiError, ScannerApi, Section, TokenResponse
+### Community 47 - "JigEditForm"
+Cohesion: 0.13
+Nodes (8): JigEditForm, Expired, Saved, LoginForm, NewConfig, Operator, SettingsForm, Config
 
 ### Community 48 - "Reconnect Modal JS"
 Cohesion: 0.32
 Nodes (6): handleReconnectStateChanged(), reconnectModal, resumeButton, retry(), retryButton, retryWhenDocumentBecomesVisible()
 
-### Community 50 - "ReportDataset"
-Cohesion: 0.09
-Nodes (7): ReportDataset, JIG_Data, JIG_Missing, JIG_Summary, Relations, SchemaSerializationMode, Tables
+### Community 49 - "Jig"
+Cohesion: 0.22
+Nodes (9): Jig, ControlNo, JigId, Partcode, Partname, QrCode, Section, Status (+1 more)
 
 ### Community 51 - "Web Routing"
 Cohesion: 0.29
 Nodes (6): AuthorizeRouteView, FocusOnNavigate, Found, NotAuthorized, RedirectToLogin, Router
 
 ### Community 52 - "StationConfig"
-Cohesion: 0.25
-Nodes (5): StationConfig, ApiUrl, LocalPath, SavePath, Section
+Cohesion: 0.08
+Nodes (11): JIGControl.Scanner, Program, ServerTrust, Lookups, StationConfig, ApiUrl, CertificateThumbprint, LocalPath (+3 more)
 
 ### Community 53 - "Login Flows (Both Apps)"
 Cohesion: 0.33
@@ -306,7 +288,15 @@ Nodes (5): Login flow (WinForms), User.getUser (plain-text compare), Web login f
 Cohesion: 0.33
 Nodes (5): HeadOutlet, ImportMap, ReconnectModal, ResourcePreloader, Routes
 
-### Community 58 - "UserRow Model"
+### Community 55 - "ScannerApi.EnsureOkAsync"
+Cohesion: 0.23
+Nodes (5): ApiError, ScannerApi, Section, ScanResult, TokenResponse
+
+### Community 56 - "JigCommands.cs"
+Cohesion: 0.25
+Nodes (5): JIGControl.Web.Features.Stickers, CreateJigHandler, GetJigHandler, UpdateJigHandler, StickerEndpoints
+
+### Community 58 - "Users.cs"
 Cohesion: 0.33
 Nodes (6): UserRow, Admin, Firstname, Lastname, UserId, Username
 
@@ -318,53 +308,37 @@ Nodes (4): JIGControl — Vault Index, Modules, Stack, Start here
 Cohesion: 0.67
 Nodes (3): Graph god nodes (ReportDataset, JIGInventory, subFrame, AddJIG, ManageJIG, manageOtherUser), graphify query/path/explain/update commands, graphify-out outputs (graph.html, graph.json, GRAPH_REPORT.md)
 
-### Community 62 - "JIG module"
-Cohesion: 0.19
-Nodes (9): JIG module, JIGQueries, JIG, ControlNo, JigID, Partcode, Partname, Section (+1 more)
+### Community 62 - "NewJigRow"
+Cohesion: 0.25
+Nodes (8): NewJigRow, ControlNo, DateAdded, JigId, Partcode, Partname, Section, Status
 
-### Community 68 - "JIGInventory"
-Cohesion: 0.18
-Nodes (3): Architecture, Reporting, JIGInventory
+### Community 69 - "JIGControl.Web.Common"
+Cohesion: 0.14
+Nodes (10): JIGControl.Web.Features.Auth, JIGControl.Web.Features.Reports, JIGControl.Web.Features.Jigs, JIGControl.Web.Features.Api, JIGControl.Web.Common, Lookups, LoginHandler, RemoveJigPhotoHandler (+2 more)
 
-### Community 69 - "IDbConnectionFactory"
-Cohesion: 0.09
-Nodes (22): JIGControl.Web.Features.Scan, JIGControl.Web.Features.Jigs, JIGControl.Web.Features.Account, JIGControl.Web.Features.Users, JIGControl.Web.Common, Lookups, ChangePasswordHandler, UpdateProfileHandler (+14 more)
+### Community 71 - "ScannerApi.cs"
+Cohesion: 0.25
+Nodes (3): Code, Progress, SessionExpiredException
 
-### Community 70 - "dbQueries"
-Cohesion: 0.24
-Nodes (3): Data access, conString, dbQueries
+### Community 72 - "NewJigs.cs"
+Cohesion: 0.46
+Nodes (5): ListNewJigsHandler, NewJigDashboard, NewJigDashboardHandler, NewJigYear, SectionNewJigs
 
-### Community 71 - "Form"
-Cohesion: 0.11
-Nodes (6): Login, SettingsForm, Config, Login, MainFrame, Program
-
-### Community 74 - "Operator"
-Cohesion: 0.40
-Nodes (5): Operator, DisplayName, IsAdmin, UserId, Username
-
-### Community 75 - "MissingJigRow"
-Cohesion: 0.07
-Nodes (32): JIGControl.Web.Features.Missing, JIGControl.Web.Features.NewJigs, IDbConnectionFactory, MySqlConnectionFactory, MissingBySectionHandler, MissingJigRow, ControlNo, DateAdded (+24 more)
-
-### Community 76 - "JIGControl.Scanner.Forms"
-Cohesion: 0.13
-Nodes (5): JIGControl.Scanner, JIGControl.Scanner.Forms, MissingForm, Program, Lookups
-
-### Community 77 - "ApiEndpoints.MapApiEndpoints"
-Cohesion: 0.10
-Nodes (18): ApiEndpoints, ApiError, ApiJig, ApiJigSave, ApiLoginRequest, ApiMe, ApiProgress, ApiScanRequest (+10 more)
-
-### Community 78 - "JigsForm"
-Cohesion: 0.19
-Nodes (6): JigEditForm, Expired, Saved, JigsForm, Expired, SessionExpiredException
-
-### Community 79 - "JigAttachment"
-Cohesion: 0.20
-Nodes (10): JigAttachment, AttachmentId, FileUrl, IsImage, JigId, Kind, OriginalName, SizeBytes (+2 more)
-
-### Community 80 - "Jig"
+### Community 73 - "subFrame (nav shell)"
 Cohesion: 0.22
-Nodes (9): Jig, ControlNo, JigId, Partcode, Partname, QrCode, Section, Status (+1 more)
+Nodes (9): Login (dialog), MainFrame, Program.Main, subFrame (nav shell), Auto-update, Flows, Login, Reporting (+1 more)
+
+### Community 75 - "IDbConnectionFactory"
+Cohesion: 0.29
+Nodes (6): JIGControl.Web.Features.Missing, MissingBySectionHandler, MissingJigsHandler, SectionMissing, Percentage, Scanned
+
+### Community 77 - "ApiEndpoints.cs"
+Cohesion: 0.14
+Nodes (10): JIGControl.Web.Features.Scan, Scan rules (server side, `ScanJigHandler` via `POST /api/scans`), ApiJig, ApiLoginRequest, ApiMe, ApiProgress, ApiScanRequest, ApiStickerRequest (+2 more)
+
+### Community 78 - "MissingRow"
+Cohesion: 0.29
+Nodes (6): MissingRow, ControlNo, LastScanned, Partcode, Partname, Status
 
 ### Community 82 - "BurnUpChart.razor"
 Cohesion: 0.25
@@ -375,48 +349,60 @@ Cohesion: 0.25
 Nodes (7): F, OnParametersSet, Order, Segment, Slot, LabelCount, Segment
 
 ### Community 85 - "jig_inventory table"
-Cohesion: 0.38
-Nodes (6): jig_inventory table, QR code format TRCJIG|<jig_id>, InserttoDB, JIGQueries.InsertJIG, Web scan flow (/scan), ScanJigHandler
+Cohesion: 0.47
+Nodes (5): QR code format TRCJIG|<jig_id>, JIGQueries.InsertJIG, Monthly JIG scan, Web scan flow (/scan), ScanJigHandler
 
 ### Community 86 - "JIGControl.Scanner (scanning station)"
-Cohesion: 0.33
-Nodes (6): Code, JIGControl.Scanner (scanning station), Scan rules (server side, `ScanJigHandler` via `POST /api/scans`), Screens, Setup (per PC), ScanJigHandler
+Cohesion: 0.67
+Nodes (3): JIGControl.Scanner (scanning station), Screens, Setup (per PC)
 
 ### Community 87 - "MonthColumnsChart.razor"
 Cohesion: 0.33
 Nodes (5): Column, F, X, Y, MonthTrend
 
-### Community 88 - "LoginUser"
-Cohesion: 0.33
-Nodes (6): LoginUser, Admin, Firstname, Lastname, UserId, Username
+### Community 88 - "Operator"
+Cohesion: 0.25
+Nodes (5): Operator, DisplayName, IsAdmin, UserId, Username
 
 ### Community 89 - "jig_masterlist.imageUrl (001_jig_image_url.sql)"
 Cohesion: 0.29
 Nodes (6): jig_masterlist.imageUrl (001_jig_image_url.sql), Risk #7: Antiforgery not enforced on minimal-API form posts, Risk #8: Photo upload trusts browser contentType/extension, JigPhotoEndpoints (/jig-photos/{jig_id}), PhotoStorage (share root, IsInside), UploadJigPhotoHandler
 
-### Community 94 - "Theme.FlatButton"
-Cohesion: 0.24
-Nodes (4): LoginForm, NewConfig, Operator, Theme
+### Community 94 - "StickerRequestDialog"
+Cohesion: 0.21
+Nodes (4): StickerRequestDialog, Expired, Result, Theme
+
+### Community 120 - "LoginUser"
+Cohesion: 0.33
+Nodes (6): LoginUser, Admin, Firstname, Lastname, UserId, Username
+
+### Community 137 - "ScanRow"
+Cohesion: 0.33
+Nodes (6): ScanRow, ControlNo, InventoryStatus, Partname, Timestamp, User
+
+### Community 138 - "MissingRow"
+Cohesion: 0.33
+Nodes (6): MissingRow, ControlNo, JigId, Partcode, Partname, Section
 
 ## Knowledge Gaps
-- **383 isolated node(s):** `Operator`, `NewConfig`, `Config`, `UserId`, `Username` (+378 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 615 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **20 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **377 isolated node(s):** `Expired`, `Selected`, `SignedOut`, `Result`, `Expired` (+372 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 616 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **78 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ReportDataset` connect `ReportDataset` to `WinForms Namespaces & Deps`, `JIG_SummaryRow`, `JIGInventory`, `JIG Data Typed Row`, `EventArgs`, `Row Change Events`, `JIG Missing Table`, `JIG Data Table`, `.GetSchemaSerializable`, `JIG Summary Table`?**
-  _High betweenness centrality (0.158) - this node is a cross-community bridge._
-- **Are the 6 inferred relationships involving `ReportDataset` (e.g. with `Architecture` and `Reporting`) actually correct?**
-  _`ReportDataset` has 6 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Operator`, `NewConfig`, `Config` to the rest of the system?**
-  _383 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `WinForms Namespaces & Deps` be split into smaller, more focused modules?**
-  _Cohesion score 0.13615819209039548 - nodes in this community are weakly interconnected._
-- **Why does `JIGControl.Web.Common` connect `IDbConnectionFactory` to `JIGControl.Web (Blazor)`, `Reports.cs`, `MissingJigRow`, `JIGControl.Web/Program.cs`, `ApiEndpoints.MapApiEndpoints`, `AddJigAttachmentHandler.Handle`, `Components/_Imports.razor`?**
-  _High betweenness centrality (0.137) - this node is a cross-community bridge._
-- **Should `InventoryQueries.cs` be split into smaller, more focused modules?**
-  _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
-- **Why does `JigsForm` connect `JigsForm` to `ScanForm`, `.OpenAsync`, `Form`, `JIGControl.Scanner.Forms`, `ScannerApi`, `Jig`, `Theme.FlatButton`?**
-  _High betweenness centrality (0.109) - this node is a cross-community bridge._
+- **Why does `JIGControl.Web.Common` connect `JIGControl.Web.Common` to `IDbConnectionFactory`, `Task`, `LoginPage.razor`, `NewJigs.cs`, `JIGControl.Web (Blazor)`, `Reports.cs`, `IDbConnectionFactory`, `ApiEndpoints.cs`, `JigCommands.cs`, `Db.cs`, `Components/_Imports.razor`?**
+  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+- **What connects `Expired`, `Selected`, `SignedOut` to the rest of the system?**
+  _377 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `IDbConnectionFactory` be split into smaller, more focused modules?**
+  _Cohesion score 0.1380952380952381 - nodes in this community are weakly interconnected._
+- **Why does `JIGControl.Web.Features.Jigs` connect `JIGControl.Web.Common` to `JigCommands.cs`, `JigAttachments.cs`, `MissingPage.razor`, `ApiEndpoints.cs`?**
+  _High betweenness centrality (0.072) - this node is a cross-community bridge._
+- **Should `Task` be split into smaller, more focused modules?**
+  _Cohesion score 0.07625707625707626 - nodes in this community are weakly interconnected._
+- **Why does `ListStickerRequestsHandler` connect `IDbConnectionFactory` to `Task`, `Web JIG Edit & Photo UI`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **Should `Web JIG Edit & Photo UI` be split into smaller, more focused modules?**
+  _Cohesion score 0.05555555555555555 - nodes in this community are weakly interconnected._

@@ -46,6 +46,23 @@ public sealed class Jig
     public string QrCode { get; set; } = "";
 }
 
+public sealed class StickerRequest
+{
+    public int RequestId { get; set; }
+    public int JigId { get; set; }
+    public string ControlNo { get; set; } = "";
+    public string Partcode { get; set; } = "";
+    public string Partname { get; set; } = "";
+    public string Reason { get; set; } = "";
+    public string? Remarks { get; set; }
+    public string Status { get; set; } = "";
+    public string? RequestedBy { get; set; }
+    public DateTime RequestedAt { get; set; }
+    public DateTime? HandledAt { get; set; }
+}
+
+public sealed record StickerRequestResult(StickerRequest Request, bool AlreadyPending);
+
 /// The station's token expired (12 h) or was rejected; the operator must sign in again.
 public sealed class SessionExpiredException() : Exception("Your session has expired. Please sign in again.");
 
@@ -125,6 +142,18 @@ public sealed class ScannerApi
         return (await res.Content.ReadFromJsonAsync<Jig>())!;
     }
 
+    /// Asks admins to print a new QR sticker. If one is already pending for the JIG, that one comes back.
+    public async Task<StickerRequestResult> RequestStickerAsync(int jigId, string reason, string? remarks)
+    {
+        using var res = await _http.PostAsJsonAsync($"api/jigs/{jigId}/sticker-requests", new { reason, remarks });
+        await EnsureOkAsync(res);
+        return (await res.Content.ReadFromJsonAsync<StickerRequestResult>())!;
+    }
+
+    /// This section's sticker requests, newest first; null status = all.
+    public Task<List<StickerRequest>> StickerRequestsAsync(string? status) =>
+        GetAsync<List<StickerRequest>>($"api/sticker-requests?status={Uri.EscapeDataString(status ?? "")}");
+
     private string Section => Uri.EscapeDataString(_section);
 
     private async Task<T> GetAsync<T>(string url)
@@ -140,6 +169,9 @@ public sealed class ScannerApi
         if (res.StatusCode == HttpStatusCode.Unauthorized) throw new SessionExpiredException();
         string? message = null;
         try { message = (await res.Content.ReadFromJsonAsync<ApiError>())?.Message; } catch { /* not JSON */ }
+        // A 404 without our JSON error means the route itself is missing: the server runs an older web app.
+        if (message is null && res.StatusCode == HttpStatusCode.NotFound)
+            message = "This feature isn't on the server yet. Ask IT to publish the latest JIG Control web app.";
         throw new HttpRequestException(message ?? $"Server returned {(int)res.StatusCode} {res.ReasonPhrase}.");
     }
 

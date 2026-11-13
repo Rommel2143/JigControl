@@ -10,6 +10,9 @@
 @inject ListJigAttachmentsHandler ListAttachments
 @inject AddJigAttachmentHandler AddAttachment
 @inject RemoveJigAttachmentHandler RemoveAttachment
+@inject RequestStickerHandler RequestSticker
+@inject ListStickerRequestsHandler ListStickers
+@using JIGControl.Web.Features.Stickers
 @inject NavigationManager Nav
 @inject IToastService Toast
 @inject IDialogService Dialogs
@@ -52,6 +55,29 @@ else
                 {
                     <FluentSelect TOption="string" Label="Status" Items="Lookups.JigStatuses" @bind-Value="jig.Status" Style="width:100%" />
                     <div class="muted">QR code: <code>TRCJIG|@jig.JigId</code></div>
+                    <div class="sticker-box">
+                        @if (openSticker is not null)
+                        {
+                            <FluentIcon Value="@(new Icons.Regular.Size20.Print())" Color="Color.Warning" />
+                            <span>Sticker requested @openSticker.RequestedAt.ToString("MMM d") · <strong>@openSticker.Reason</strong>@(openSticker.RequestedBy is null ? "" : $" by {openSticker.RequestedBy}") · waiting for print</span>
+                        }
+                        else if (!stickerFormOpen)
+                        {
+                            <FluentButton Appearance="Appearance.Outline" IconStart="@(new Icons.Regular.Size16.Print())" OnClick="@(() => stickerFormOpen = true)">Request sticker</FluentButton>
+                        }
+                        else
+                        {
+                            <FluentStack Orientation="Orientation.Vertical" VerticalGap="8" Style="width:100%">
+                                <FluentSelect TOption="string" Label="Why is a new sticker needed?" Items="StickerRequests.Reasons" @bind-Value="stickerReason" Style="width:100%" />
+                                <FluentTextField @bind-Value="stickerRemarks" Label="Remarks (optional)" Maxlength="255" Style="width:100%" />
+                                <div class="call-it">☎ @StickerRequests.CallIt</div>
+                                <FluentStack HorizontalGap="8">
+                                    <FluentButton Appearance="Appearance.Accent" OnClick="RequestStickerAsync">Send request</FluentButton>
+                                    <FluentButton Appearance="Appearance.Stealth" OnClick="@(() => stickerFormOpen = false)">Cancel</FluentButton>
+                                </FluentStack>
+                            </FluentStack>
+                        }
+                    </div>
                 }
             </FluentStack>
         </FluentCard>
@@ -222,7 +248,7 @@ else
     private JigItem? jig;
     private int progress;
     private bool saving;
-    // Only admins may delete, same as the WinForms AddJIG grid.
+    // Only admins may delete.
     private bool isAdmin;
     private int userId;
     // Extra photos and PDFs; null when the jig_attachments table is not installed yet.
@@ -245,6 +271,7 @@ else
         jig = await GetJig.Handle(JigId!.Value);
         if (jig is null) { Nav.NavigateTo("/jigs"); return; }
         attachments = await ListAttachments.Handle(jig.JigId);
+        openSticker = (await ListStickers.Handle(StickerRequests.Pending, null, jig.JigId, limit: 1))?.FirstOrDefault();
     }
 
     private async Task SaveAsync()
@@ -261,8 +288,8 @@ else
         {
             if (IsNew)
             {
-                var id = await CreateJig.Handle(jig.ControlNo.Trim(), jig.Partcode.Trim(), jig.Partname.Trim(), jig.Section);
-                Toast.ShowSuccess("JIG added. You can now add a photo.");
+                var id = await CreateJig.Handle(jig.ControlNo.Trim(), jig.Partcode.Trim(), jig.Partname.Trim(), jig.Section, userId);
+                Toast.ShowSuccess($"JIG added and its sticker requested. {StickerRequests.CallIt}");
                 Nav.NavigateTo($"/jigs/{id}");
             }
             else
@@ -337,6 +364,23 @@ else
         if ((await dialog.Result).Cancelled) return;
         await RemoveAttachment.Handle(a.AttachmentId);
         attachments?.Remove(a);
+    }
+
+    // QR sticker request: the open (Pending) one, or a small form to ask for one.
+    private StickerRequestRow? openSticker;
+    private bool stickerFormOpen;
+    private string stickerReason = StickerRequests.Reasons[0];
+    private string? stickerRemarks;
+
+    private async Task RequestStickerAsync()
+    {
+        var result = await RequestSticker.Handle(jig!.JigId, stickerReason, stickerRemarks, userId);
+        if (result.Error is not null) { Toast.ShowError(result.Error); return; }
+        openSticker = result.Request;
+        stickerFormOpen = false;
+        stickerRemarks = null;
+        if (result.AlreadyPending) Toast.ShowInfo("A sticker was already requested for this JIG.");
+        else Toast.ShowSuccess($"Sticker requested. {StickerRequests.CallIt}");
     }
 
     private static string Size(int bytes) => bytes >= 1024 * 1024 ? $"{bytes / 1024.0 / 1024:0.#} MB" : $"{Math.Max(1, bytes / 1024)} KB";

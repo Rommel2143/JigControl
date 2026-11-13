@@ -25,7 +25,7 @@ public sealed class ListUsersHandler(IDbConnectionFactory db)
 
 public sealed class AddUserHandler(IDbConnectionFactory db)
 {
-    /// Returns an error message, or null on success. New users are never admins (same as WinForms).
+    /// Returns an error message, or null on success. New users are never admins.
     public async Task<string?> Handle(string username, string password, string firstname, string lastname, CancellationToken ct = default)
     {
         using var con = await db.OpenAsync(ct);
@@ -41,7 +41,7 @@ public sealed class AddUserHandler(IDbConnectionFactory db)
     }
 }
 
-/// Clears the password (WinForms behavior): the user then signs in with an empty password and sets a new one.
+/// Clears the password: the user then signs in with an empty password and sets a new one.
 public sealed class ResetPasswordHandler(IDbConnectionFactory db)
 {
     public async Task Handle(int userId, CancellationToken ct = default)

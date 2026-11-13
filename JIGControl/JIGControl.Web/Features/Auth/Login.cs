@@ -14,7 +14,7 @@ public sealed class LoginUser
 
 public sealed class LoginHandler(IDbConnectionFactory db)
 {
-    // Passwords are stored as plain text by the WinForms app; kept compatible here.
+    // Passwords are stored as plain text in jig_users (existing data); kept compatible here.
     public async Task<LoginUser?> Handle(string username, string password, CancellationToken ct = default)
     {
         using var con = await db.OpenAsync(ct);

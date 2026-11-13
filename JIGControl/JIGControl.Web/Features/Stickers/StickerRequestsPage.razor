@@ -1,0 +1,172 @@
+@page "/stickers"
+@attribute [Authorize(Roles = AppClaims.AdminRole)]
+@inject ListStickerRequestsHandler List
+@inject StickerRequestCountsHandler Counts
+@inject SetStickerStatusHandler SetStatus
+@inject IToastService Toast
+
+<PageTitle>Sticker Requests</PageTitle>
+
+<div class="ribbon">
+    <FluentSelect TOption="string" Items="Lookups.SectionFilter" @bind-Value="section" @bind-Value:after="LoadAsync" Style="min-width:170px" />
+    <FluentSearch @bind-Value="search" @bind-Value:after="StateHasChanged" Immediate="true" Placeholder="Search control no, part, remarks" Style="width:280px" />
+    <FluentButton Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size20.ArrowClockwise())" OnClick="LoadAsync">Refresh</FluentButton>
+    <FluentDivider Orientation="Orientation.Vertical" Style="height:24px" />
+    <FluentAnchor Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size20.ArrowDownload())" Href="@ExportUrl" Target="_blank">Export for printing</FluentAnchor>
+</div>
+
+<h1 class="page-title">Sticker Requests <span class="muted">· @section</span></h1>
+<p class="muted" style="margin:-4px 0 12px">Print them in <strong>PrintLabel → JIG Sticker</strong> (QR <code>TRCJIG|id</code> + control no, part code, part name). After printing, PrintLabel asks to mark them Printed here; you can also mark them below.</p>
+
+@if (rows is null && notInstalled)
+{
+    <FluentMessageBar Intent="MessageIntent.Warning" AllowDismiss="false">@StickerRequests.NotInstalled</FluentMessageBar>
+}
+else
+{
+    <div class="seg-tabs" role="tablist">
+        @foreach (var t in tabs)
+        {
+            var tab = t;
+            <button class="@(status == tab ? "seg-tab active" : "seg-tab")" role="tab" aria-selected="@(status == tab)" @onclick="@(() => SelectTabAsync(tab))">
+                @tab <span class="seg-count">@CountFor(tab)</span>
+            </button>
+        }
+    </div>
+
+    @if (rows is null)
+    {
+        <FluentProgressRing />
+    }
+    else if (Filtered.Count == 0)
+    {
+        <p class="muted" style="margin-top:16px">@(status == StickerRequests.Pending ? "No pending sticker requests." : "Nothing here.")</p>
+    }
+    else
+    {
+        <div class="bulk-bar">
+            <FluentCheckbox Value="@AllSelected" ValueChanged="@(v => ToggleAll(v))" Label="@($"Select all ({Filtered.Count})")" />
+            <span class="muted">@selected.Count selected</span>
+            @if (status is StickerRequests.Pending or All)
+            {
+                <FluentButton Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size16.Print())" Disabled="@(SelectedIn(StickerRequests.Pending) == 0)"
+                              OnClick="@(() => SetAsync(StickerRequests.Printed))">Mark printed (@SelectedIn(StickerRequests.Pending))</FluentButton>
+                <FluentButton Appearance="Appearance.Outline" Disabled="@(SelectedIn(StickerRequests.Pending) == 0)"
+                              OnClick="@(() => SetAsync(StickerRequests.Cancelled))">Cancel (@SelectedIn(StickerRequests.Pending))</FluentButton>
+            }
+            @if (status != StickerRequests.Pending)
+            {
+                <FluentButton Appearance="Appearance.Outline" IconStart="@(new Icons.Regular.Size16.ArrowUndo())" Disabled="@(selected.Count - SelectedIn(StickerRequests.Pending) == 0)"
+                              OnClick="@(() => SetAsync(StickerRequests.Pending))">Reopen</FluentButton>
+            }
+        </div>
+
+        <FluentDataGrid TGridItem="StickerRequestRow" Items="Filtered.AsQueryable()" Pagination="pagination" ShowHover="true" ResizableColumns="true">
+            <TemplateColumn Title="" Width="44px">
+                <FluentCheckbox Value="@selected.Contains(context.RequestId)" ValueChanged="@(v => Toggle(context.RequestId, v))" />
+            </TemplateColumn>
+            <PropertyColumn Property="@(r => r.RequestedAt)" Title="Requested" Format="MMM d, yyyy HH:mm" Sortable="true" IsDefaultSortColumn="true" InitialSortDirection="SortDirection.Descending" />
+            <TemplateColumn Title="Control No" SortBy="@(GridSort<StickerRequestRow>.ByAscending(r => r.ControlNo))">
+                <a href="@($"/jigs/{context.JigId}")" class="mono-link">@context.ControlNo</a>
+                <div class="muted mono-small">@context.QrCode</div>
+            </TemplateColumn>
+            <TemplateColumn Title="Part" SortBy="@(GridSort<StickerRequestRow>.ByAscending(r => r.Partname))">
+                <div>@context.Partname</div>
+                <div class="muted">@context.Partcode</div>
+            </TemplateColumn>
+            @if (Lookups.SectionOrNull(section) is null)
+            {
+                <PropertyColumn Property="@(r => r.Section)" Title="Section" Sortable="true" />
+            }
+            <TemplateColumn Title="Reason" SortBy="@(GridSort<StickerRequestRow>.ByAscending(r => r.Reason))">
+                <span class="@($"reason-pill {(context.Reason == StickerRequests.NewJig ? "reason-new" : "")}")">@context.Reason</span>
+                @if (!string.IsNullOrEmpty(context.Remarks))
+                {
+                    <div class="muted remarks" title="@context.Remarks">@context.Remarks</div>
+                }
+            </TemplateColumn>
+            <TemplateColumn Title="Requested by" SortBy="@(GridSort<StickerRequestRow>.ByAscending(r => r.RequestedBy))">
+                @(context.RequestedBy ?? "Automatic")
+            </TemplateColumn>
+            <TemplateColumn Title="Status" SortBy="@(GridSort<StickerRequestRow>.ByAscending(r => r.Status))">
+                <span class="@($"sticker-status st-{context.Status.ToLowerInvariant()}")">@context.Status</span>
+                @if (context.HandledAt is DateTime h)
+                {
+                    <div class="muted">@h.ToString("MMM d HH:mm")@(context.HandledBy is null ? "" : $" · {context.HandledBy}")</div>
+                }
+            </TemplateColumn>
+        </FluentDataGrid>
+        <FluentPaginator State="pagination" />
+    }
+}
+
+@code {
+    private const string All = "All";
+    private static readonly string[] tabs = [StickerRequests.Pending, StickerRequests.Printed, StickerRequests.Cancelled, All];
+
+    private string section = Lookups.AllSections;
+    private string status = StickerRequests.Pending;
+    private string search = "";
+    private List<StickerRequestRow>? rows;
+    private Dictionary<string, int> counts = [];
+    private bool notInstalled;
+    private readonly HashSet<int> selected = [];
+    private readonly PaginationState pagination = new() { ItemsPerPage = 25 };
+
+    [CascadingParameter] private Task<AuthenticationState> Auth { get; set; } = default!;
+
+    private List<StickerRequestRow> Filtered => (rows ?? []).Where(r => search.Length == 0
+        || r.ControlNo.Contains(search, StringComparison.OrdinalIgnoreCase)
+        || r.Partname.Contains(search, StringComparison.OrdinalIgnoreCase)
+        || r.Partcode.Contains(search, StringComparison.OrdinalIgnoreCase)
+        || (r.Remarks?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
+
+    private bool AllSelected => Filtered.Count > 0 && Filtered.All(r => selected.Contains(r.RequestId));
+    private int SelectedIn(string s) => (rows ?? []).Count(r => r.Status == s && selected.Contains(r.RequestId));
+    private int CountFor(string tab) => tab == All ? counts.Values.Sum() : counts.GetValueOrDefault(tab);
+
+    private string ExportUrl =>
+        $"/stickers/export?status={(status == All ? "" : status)}&section={Uri.EscapeDataString(Lookups.SectionOrNull(section) ?? "")}";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var sec = Lookups.SectionOrNull(section);
+        rows = await List.Handle(status == All ? null : status, sec);
+        notInstalled = rows is null;
+        counts = await Counts.Handle(sec);
+        selected.IntersectWith((rows ?? []).Select(r => r.RequestId));
+        await pagination.SetCurrentPageIndexAsync(0);
+    }
+
+    private async Task SelectTabAsync(string tab)
+    {
+        status = tab;
+        selected.Clear();
+        await LoadAsync();
+    }
+
+    private void Toggle(int id, bool on)
+    {
+        if (on) selected.Add(id); else selected.Remove(id);
+    }
+
+    private void ToggleAll(bool on)
+    {
+        foreach (var r in Filtered) Toggle(r.RequestId, on);
+    }
+
+    private async Task SetAsync(string newStatus)
+    {
+        // Printed/Cancelled only apply to pending requests; Reopen only to handled ones.
+        var ids = (rows ?? []).Where(r => selected.Contains(r.RequestId)
+            && (newStatus == StickerRequests.Pending ? r.Status != StickerRequests.Pending : r.Status == StickerRequests.Pending))
+            .Select(r => r.RequestId).ToList();
+        var userId = (await Auth).User.UserId();
+        var changed = await SetStatus.Handle(ids, newStatus, userId);
+        Toast.ShowSuccess(newStatus == StickerRequests.Pending ? $"{changed} request(s) reopened." : $"{changed} request(s) marked {newStatus.ToLowerInvariant()}.");
+        selected.Clear();
+        await LoadAsync();
+    }
+}

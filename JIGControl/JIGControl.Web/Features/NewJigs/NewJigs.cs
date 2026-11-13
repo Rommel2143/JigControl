@@ -59,7 +59,7 @@ public sealed class NewJigDashboardHandler(IDbConnectionFactory db)
             a[r.Month - 1] = (int)r.Total;
         }
 
-        // Known sections first (in the WinForms order, even when empty), then any other value found in the table.
+        // Known sections first (in Lookups order, even when empty), then any other value found in the table.
         var names = Lookups.Sections
             .Concat(starts.Keys.Concat(added.Keys).Where(s => !Lookups.Sections.Contains(s)).Distinct().Order());
         var sections = names

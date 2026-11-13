@@ -5,6 +5,7 @@ using JIGControl.Web.Features.Inventory;
 using JIGControl.Web.Features.Jigs;
 using JIGControl.Web.Features.Missing;
 using JIGControl.Web.Features.Scan;
+using JIGControl.Web.Features.Stickers;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
 using MySqlConnector;
@@ -22,6 +23,7 @@ public sealed record ApiJig(int JigId, string ControlNo, string Partcode, string
         new(j.JigId, j.ControlNo, j.Partcode, j.Partname, j.Section, j.Status, j.Updatestamp, $"TRCJIG|{j.JigId}");
 }
 public sealed record ApiJigSave(string ControlNo, string Partcode, string Partname, string? Section, string? Status);
+public sealed record ApiStickerRequest(string Reason, string? Remarks);
 
 /// JSON API for desktop clients (JIGControl.Scanner). Same handlers and rules as the web pages.
 /// Auth: POST /api/auth/login returns a bearer token (12 h); send it as "Authorization: Bearer <token>".
@@ -33,7 +35,7 @@ public static class ApiEndpoints
         var api = app.MapGroup("/api").DisableAntiforgery();
         var secured = api.MapGroup("").RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = BearerTokenDefaults.AuthenticationScheme });
 
-        api.MapGet("/lookups", () => Results.Ok(new { Lookups.Sections, Lookups.JigStatuses }));
+        api.MapGet("/lookups", () => Results.Ok(new { Lookups.Sections, Lookups.JigStatuses, StickerReasons = StickerRequests.Reasons }));
 
         api.MapPost("/auth/login", async (ApiLoginRequest req, LoginHandler login) =>
         {
@@ -99,7 +101,7 @@ public static class ApiEndpoints
             if (Invalid(req, section, requireStatus: false) is { } bad) return bad;
             try
             {
-                var id = await create.Handle(req.ControlNo.Trim(), req.Partcode.Trim(), req.Partname.Trim(), section);
+                var id = await create.Handle(req.ControlNo.Trim(), req.Partcode.Trim(), req.Partname.Trim(), section, u.UserId());
                 return Results.Ok(ApiJig.From((await get.Handle(id))!));
             }
             catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
@@ -129,6 +131,7 @@ public static class ApiEndpoints
         });
 
         MapJigFiles(secured);
+        MapStickers(secured);
     }
 
     /// JIG files. Uploads are multipart/form-data with one file in the "file" field, saved under wwwroot/uploads/jigs/{jigId}/.
@@ -163,6 +166,30 @@ public static class ApiEndpoints
             await using var stream = file.OpenReadStream();
             var (attachment, error) = await add.Handle(jigId, stream, file.FileName, file.ContentType ?? "", file.Length, u.UserId());
             return error is null ? Results.Ok(attachment) : Results.BadRequest(new ApiError(error));
+        });
+    }
+
+    /// QR sticker requests. A station token only requests and sees stickers for its own section.
+    private static void MapStickers(RouteGroupBuilder secured)
+    {
+        // Returns { request, alreadyPending }: asking again for a JIG with an open request returns that request.
+        secured.MapPost("/jigs/{jigId:int}/sticker-requests", async (int jigId, ApiStickerRequest req, ClaimsPrincipal u, GetJigHandler get, RequestStickerHandler request) =>
+        {
+            var jig = await get.Handle(jigId);
+            if (jig is null || !InStation(u, jig)) return NotFound(jigId);
+            var result = await request.Handle(jigId, req.Reason ?? "", req.Remarks, u.UserId());
+            return result.Error is null
+                ? Results.Ok(new { result.Request, result.AlreadyPending })
+                : Results.BadRequest(new ApiError(result.Error));
+        });
+
+        // ?status=Pending|Printed|Cancelled (empty = all), ?section= for non-station tokens. Newest first, max 500.
+        secured.MapGet("/sticker-requests", async (string? status, string? section, ClaimsPrincipal u, ListStickerRequestsHandler list) =>
+        {
+            var rows = await list.Handle(
+                StickerRequests.Statuses.Contains(status) ? status : null,
+                StationSection(u) ?? Lookups.SectionOrNull(section), limit: 500);
+            return rows is null ? Results.BadRequest(new ApiError(StickerRequests.NotInstalled)) : Results.Ok(rows);
         });
     }
 

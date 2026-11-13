@@ -5,6 +5,7 @@ using JIGControl.Web.Features.Api;
 using JIGControl.Web.Features.Auth;
 using JIGControl.Web.Features.Jigs;
 using JIGControl.Web.Features.Reports;
+using JIGControl.Web.Features.Stickers;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.FluentUI.AspNetCore.Components;
 
@@ -53,6 +54,7 @@ app.MapStaticAssets();
 app.MapAuthEndpoints();
 app.MapJigPhotoEndpoints();
 app.MapReportEndpoints();
+app.MapStickerEndpoints();
 app.MapApiEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

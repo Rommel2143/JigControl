@@ -71,7 +71,7 @@ public sealed class StationConfig
     }
 }
 
-/// Values copied from the WinForms combo boxes (same list as JIGControl.Web Common/Lookups.cs).
+/// Same lists as JIGControl.Web Common/Lookups.cs; keep them in sync.
 public static class Lookups
 {
     public static readonly string[] Sections =
@@ -81,4 +81,10 @@ public static class Lookups
     ];
 
     public static readonly string[] JigStatuses = ["Available", "In-Use", "Under Repair", "For Modification", "Other"];
+
+    /// Same as JIGControl.Web StickerRequests.Reasons ("New JIG" is only set automatically by the server).
+    public static readonly string[] StickerReasons = ["Damaged", "Missing", "Faded", "Wrong info", "Other"];
+
+    /// Shown with every sticker request so IT knows to print it (same text as JIGControl.Web StickerRequests.CallIt).
+    public const string StickerCallIt = "Please call IT at Local 702 to notify them of your sticker request.";
 }

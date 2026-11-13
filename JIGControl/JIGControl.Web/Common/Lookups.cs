@@ -1,6 +1,6 @@
 namespace JIGControl.Web.Common;
 
-/// Values copied from the WinForms combo boxes so both apps write the same data.
+/// Fixed lists shared by the web app and the scanner (copy in JIGControl.Scanner/StationConfig.cs Lookups).
 public static class Lookups
 {
     public static readonly string[] Sections =

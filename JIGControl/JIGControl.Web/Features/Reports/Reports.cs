@@ -25,9 +25,8 @@ public sealed class MonthCard
     public double Percentage => TotalMaster == 0 ? 0 : Math.Round(TotalScanned * 100.0 / TotalMaster, 1);
 }
 
-/// Scan coverage per section for one month (the WinForms printGraph report).
+/// Scan coverage per section for one month.
 /// Expected = JIGs that existed by the 1st of the month, the same rule as the Inventory and Missing pages.
-/// (WinForms printGraph still counts JIGs that existed by the end of the month.)
 public sealed class SectionSummaryHandler(IDbConnectionFactory db)
 {
     public async Task<List<SectionSummary>> Handle(int year, int month, CancellationToken ct = default)

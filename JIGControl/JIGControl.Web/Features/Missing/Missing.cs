@@ -69,7 +69,7 @@ public sealed class MissingBySectionHandler(IDbConnectionFactory db)
             """, new { year, month, fromDate = new DateTime(year, month, 1) });
         var bySection = rows.ToDictionary(r => r.Section ?? "", r => new SectionMissing(r.Section ?? "", (int)r.Total, (int)r.Missing));
 
-        // Known sections first (WinForms order, even when empty), then any other value found in the table.
+        // Known sections first (Lookups order, even when empty), then any other value found in the table.
         return Lookups.Sections
             .Concat(bySection.Keys.Where(s => !Lookups.Sections.Contains(s)).Order())
             .Select(s => bySection.GetValueOrDefault(s) ?? new SectionMissing(s, 0, 0))
