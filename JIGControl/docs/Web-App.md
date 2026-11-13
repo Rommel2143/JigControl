@@ -10,6 +10,7 @@ JIGControl.Web/
   Common/                 Db factory, claims helpers, Lookups, PhotoStorage, slice registration
   Components/             App (render-mode switch), Routes (AuthorizeRouteView), Layout (Office shell)
   Database/001_jig_image_url.sql   adds jig_masterlist.imageUrl
+  Database/002_jig_attachments.sql  adds jig_attachments (extra photos + PDFs)
   Features/<Slice>/       one folder per feature: *Handler classes (Dapper SQL) + .razor page
     Auth       LoginPage (static SSR, writes cookie), /logout
     Dashboard  KPIs + month cards
@@ -59,6 +60,7 @@ For desktop clients ([[Scanner]]); reuses the same handlers as the pages. Auth =
 | `POST /api/jigs {controlNo, partcode, partname, section?}` | bearer | add a JIG (`CreateJigHandler`); station tokens add to their own section; duplicate control no → 409 |
 | `PUT /api/jigs/{id} {controlNo, partcode, partname, status}` | bearer | edit a JIG (`UpdateJigHandler`); only JIGs in the station's section. Delete and photos stay on the web (admin) |
 | `POST /api/jigs/{id}/photo` (multipart, `file`) | bearer | upload/replace the JIG photo into `wwwroot/uploads/jigs/{id}/`; JPG/PNG/WEBP/GIF up to 10 MB; station tokens only for their section; returns `{imageUrl}` |
+| `GET /api/jigs/{id}/attachments`, `POST /api/jigs/{id}/attachments` (multipart, `file`) | bearer | list / add extra photos (max 4) and PDFs (max 5, 20 MB); station tokens only for their section |
 
 Call with `Authorization: Bearer <accessToken>`. Serve the site over HTTPS outside the LAN — tokens and passwords travel in the request ([[Risks]] #10).
 
@@ -73,17 +75,25 @@ Call with `Authorization: Bearer <accessToken>`. Serve the site over HTTPS outsi
 | `printGraph` / `Dashboard` cards | `SectionSummaryHandler` / `MonthCardsHandler` |
 | `AddUser`, `manageOtherUser` | `AddUserHandler`, `ListUsersHandler`, `ResetPasswordHandler` |
 | `changePassword`, `changeCredentials` | `ChangePasswordHandler`, `UpdateProfileHandler` |
-| `conString` (hard-coded) | `MySqlConnectionFactory` reading `ConnectionStrings:JigDb` (user-secrets) |
+| `conString` (hard-coded) | `MySqlConnectionFactory` reading `ConnectionStrings:JigDb` (user-secrets in Development, git-ignored `appsettings.Production.json` on the server) |
 | `Lookups` values | copied from WinForms combo boxes (sections, statuses) |
 
 ## JIG photo
 One photo per JIG. Column **`jig_masterlist.imageUrl`** (nullable, see `Database/001_jig_image_url.sql`) holds the web path `/uploads/jigs/{jig_id}/{guid}.ext`; the file is saved in **`wwwroot/uploads/jigs/{jig_id}/`** (`Common/PhotoStorage.cs`). Uploading again replaces the photo and deletes the old file. Photos are served only to signed-in users by `GET /uploads/{**path}` (not as public static files), and `PhotoStorage.Resolve` only serves/deletes files inside `wwwroot/uploads`. Upload from the web JIG page, or `POST /api/jigs/{id}/photo` (multipart, field `file`). `wwwroot/uploads` is git-ignored and excluded from publish (csproj `Content Remove`), so a publish never ships or overwrites photos — but a publish with *Delete existing files* would delete them. On IIS the app pool identity (`IIS AppPool<pool>`) needs **Modify** on that folder. Older rows may still hold a full share path; those are read through `/jig-photos/{jig_id}` from `PhotoStorage:LegacySharePath`.
 
+**Extra photos and PDFs** (`Features/Jigs/JigAttachments.cs`, table `jig_attachments` from `Database/002_jig_attachments.sql`): besides the main photo, up to **4 extra photos** (10 MB each) and **5 PDF documents** (20 MB each, checked for the `%PDF` header) per JIG, stored in the same `wwwroot/uploads/jigs/{jig_id}/` folder and served by the same signed-in `/uploads/...` route (PDFs open in the browser). The JIG page shows a *More photos* gallery and a *Documents* list; removing is admin-only like the main photo, and deleting a JIG deletes its attachments. Until migration 002 is run the page shows a note and uploads return a clear error. API: `GET`/`POST /api/jigs/{id}/attachments` (field `file`; kind follows the file type).
+
 ## Setup
 ```bash
-mysql ... trcsystem < JIGControl.Web/Database/001_jig_image_url.sql
-dotnet user-secrets --project JIGControl.Web set "ConnectionStrings:JigDb" "server=...;user id=...;password=...;database=trcsystem"
+mysql ... jigmonitoring < JIGControl.Web/Database/001_jig_image_url.sql
+mysql ... jigmonitoring < JIGControl.Web/Database/002_jig_attachments.sql
+dotnet user-secrets --project JIGControl.Web set "ConnectionStrings:JigDb" "server=...;user id=...;password=...;database=jigmonitoring"
 dotnet run --project JIGControl.Web   # or the `jigcontrol-web` preview in .claude/launch.json (port 5183)
+```
+
+**Connection string.** Development reads `ConnectionStrings:JigDb` from user-secrets. The server (IIS runs as *Production*) reads it from **`JIGControl.Web/appsettings.Production.json`**, which is **git-ignored** (the GitHub repo is public) but included in `dotnet publish`, so publishing ships it to the server. `appsettings.json` keeps `"JigDb": ""` and must never hold the password. On a fresh clone, create `appsettings.Production.json` again before publishing:
+```json
+{ "ConnectionStrings": { "JigDb": "server=...;user id=...;password=...;database=jigmonitoring" } }
 ```
 
 ## Carried-over risks

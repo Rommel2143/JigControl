@@ -1,5 +1,6 @@
 using Dapper;
 using JIGControl.Web.Common;
+using MySqlConnector;
 
 namespace JIGControl.Web.Features.Jigs;
 
@@ -44,7 +45,14 @@ public sealed class DeleteJigHandler(IDbConnectionFactory db, PhotoStorage stora
     public async Task Handle(int jigId, CancellationToken ct = default)
     {
         using var con = await db.OpenAsync(ct);
-        var files = await con.QueryAsync<string>("SELECT imageUrl FROM jig_masterlist WHERE jig_id = @jigId AND imageUrl IS NOT NULL", new { jigId });
+        var files = (await con.QueryAsync<string>("SELECT imageUrl FROM jig_masterlist WHERE jig_id = @jigId AND imageUrl IS NOT NULL", new { jigId })).ToList();
+        try
+        {
+            // Extra photos and PDFs (jig_attachments may not exist yet if migration 002 was not run).
+            files.AddRange(await con.QueryAsync<string>("SELECT file_url FROM jig_attachments WHERE jig_id = @jigId", new { jigId }));
+            await con.ExecuteAsync("DELETE FROM jig_attachments WHERE jig_id = @jigId", new { jigId });
+        }
+        catch (MySqlException ex) when (JigAttachments.IsMissingTable(ex)) { }
         await con.ExecuteAsync("DELETE FROM jig_masterlist WHERE jig_id = @jigId", new { jigId });
         foreach (var f in files) storage.Delete(f);
     }

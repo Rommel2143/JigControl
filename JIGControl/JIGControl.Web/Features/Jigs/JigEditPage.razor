@@ -7,6 +7,9 @@
 @inject DeleteJigHandler DeleteJig
 @inject UploadJigPhotoHandler UploadPhoto
 @inject RemoveJigPhotoHandler RemovePhoto
+@inject ListJigAttachmentsHandler ListAttachments
+@inject AddJigAttachmentHandler AddAttachment
+@inject RemoveJigAttachmentHandler RemoveAttachment
 @inject NavigationManager Nav
 @inject IToastService Toast
 @inject IDialogService Dialogs
@@ -54,7 +57,7 @@ else
         </FluentCard>
 
         <FluentCard>
-            <h2 class="card-title">Photo</h2>
+            <h2 class="card-title">Photos <span class="muted">· main photo shows on the JIG card</span></h2>
             @if (IsNew)
             {
                 <p class="muted">Save the JIG first, then add a photo.</p>
@@ -88,7 +91,7 @@ else
                     <ChildContent>
                         <label for="jig-photo-upload" class="drop-label">
                             <FluentIcon Value="@(new Icons.Regular.Size32.ImageAdd())" Color="Color.Accent" />
-                            <span>Drop a photo here or <strong>browse</strong>@(jig.ImageUrl is null ? "" : " to replace it")</span>
+                            <span>@(jig.ImageUrl is null ? "Drop the main photo here or " : "Replace the main photo: drop here or ")<strong>browse</strong></span>
                             <span class="muted">JPG, PNG, WEBP, GIF · up to 10 MB</span>
                         </label>
                         @if (progress is > 0 and < 100)
@@ -97,9 +100,115 @@ else
                         }
                     </ChildContent>
                 </FluentInputFile>
+
+                @if (attachments is null)
+                {
+                    <p class="muted" style="margin-top:16px">Extra photos and PDFs need the <code>jig_attachments</code> table (run <code>Database/002_jig_attachments.sql</code>).</p>
+                }
+                else
+                {
+                    <h3 class="sub-title">More photos <span class="muted">· @ExtraPhotos.Count of @JigAttachments.MaxImages</span></h3>
+                    @if (ExtraPhotos.Count > 0)
+                    {
+                        <div class="photo-grid photo-grid-compact">
+                            @foreach (var a in ExtraPhotos)
+                            {
+                                <div class="photo-tile" @key="a.AttachmentId">
+                                    <a href="@a.FileUrl" target="_blank" title="@a.OriginalName"><img src="@a.FileUrl" alt="@a.OriginalName" loading="lazy" /></a>
+                                    <div class="photo-meta">
+                                        <span title="@a.OriginalName">@a.OriginalName</span>
+                                        @if (isAdmin)
+                                        {
+                                            <FluentButton Appearance="Appearance.Stealth" Title="Remove photo" IconStart="@(new Icons.Regular.Size16.Delete())" OnClick="@(() => RemoveAttachmentAsync(a))" />
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    @if (ExtraPhotos.Count < JigAttachments.MaxImages)
+                    {
+                        <FluentInputFile Id="jig-extra-upload"
+                                         Mode="InputFileMode.SaveToTemporaryFolder"
+                                         Multiple="true"
+                                         MaximumFileCount="@(JigAttachments.MaxImages - ExtraPhotos.Count)"
+                                         MaximumFileSize="@PhotoStorage.MaxBytes"
+                                         Accept="image/*"
+                                         @bind-ProgressPercent="extraProgress"
+                                         OnCompleted="OnAttachmentsUploadedAsync"
+                                         Class="drop-zone drop-zone-compact"
+                                         Style="margin-top:8px">
+                            <ChildContent>
+                                <label for="jig-extra-upload" class="drop-label">
+                                    <FluentIcon Value="@(new Icons.Regular.Size24.ImageMultiple())" Color="Color.Accent" />
+                                    <span>Add up to @(JigAttachments.MaxImages - ExtraPhotos.Count) more photo@(JigAttachments.MaxImages - ExtraPhotos.Count == 1 ? "" : "s") · <strong>browse</strong></span>
+                                </label>
+                                @if (extraProgress is > 0 and < 100)
+                                {
+                                    <FluentProgress Value="extraProgress" Style="width:100%" />
+                                }
+                            </ChildContent>
+                        </FluentInputFile>
+                    }
+                }
             }
         </FluentCard>
     </div>
+
+    @if (!IsNew && attachments is not null)
+    {
+        <FluentCard Style="margin-top:16px">
+            <h2 class="card-title">Documents <span class="muted">· PDF · @Pdfs.Count of @JigAttachments.MaxPdfs</span></h2>
+            @if (Pdfs.Count == 0)
+            {
+                <p class="muted">No documents yet. Add drawings, manuals or inspection sheets as PDF.</p>
+            }
+            else
+            {
+                <ul class="doc-list">
+                    @foreach (var a in Pdfs)
+                    {
+                        <li @key="a.AttachmentId">
+                            <FluentIcon Value="@(new Icons.Regular.Size24.DocumentPdf())" Color="Color.Custom" CustomColor="#C50F1F" />
+                            <a class="doc-name" href="@a.FileUrl" target="_blank" title="Open @a.OriginalName">@a.OriginalName</a>
+                            <span class="muted">@Size(a.SizeBytes)</span>
+                            <span class="muted doc-who">@a.UploadedAt.ToString("MMM d, yyyy")@(a.UploadedBy is null ? "" : $" · {a.UploadedBy}")</span>
+                            <FluentAnchor Appearance="Appearance.Stealth" Href="@a.FileUrl" Target="_blank" IconStart="@(new Icons.Regular.Size16.Open())" Title="Open">Open</FluentAnchor>
+                            @if (isAdmin)
+                            {
+                                <FluentButton Appearance="Appearance.Stealth" Title="Remove document" IconStart="@(new Icons.Regular.Size16.Delete())" OnClick="@(() => RemoveAttachmentAsync(a))" />
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            @if (Pdfs.Count < JigAttachments.MaxPdfs)
+            {
+                <FluentInputFile Id="jig-pdf-upload"
+                                 Mode="InputFileMode.SaveToTemporaryFolder"
+                                 Multiple="true"
+                                 MaximumFileCount="@(JigAttachments.MaxPdfs - Pdfs.Count)"
+                                 MaximumFileSize="@JigAttachments.MaxPdfBytes"
+                                 Accept=".pdf,application/pdf"
+                                 @bind-ProgressPercent="pdfProgress"
+                                 OnCompleted="OnAttachmentsUploadedAsync"
+                                 Class="drop-zone drop-zone-compact"
+                                 Style="margin-top:12px">
+                    <ChildContent>
+                        <label for="jig-pdf-upload" class="drop-label">
+                            <FluentIcon Value="@(new Icons.Regular.Size24.DocumentAdd())" Color="Color.Accent" />
+                            <span>Drop PDF files here or <strong>browse</strong></span>
+                            <span class="muted">PDF · up to 20 MB each</span>
+                        </label>
+                        @if (pdfProgress is > 0 and < 100)
+                        {
+                            <FluentProgress Value="pdfProgress" Style="width:100%" />
+                        }
+                    </ChildContent>
+                </FluentInputFile>
+            }
+        </FluentCard>
+    }
 }
 
 @code {
@@ -115,11 +224,19 @@ else
     private bool saving;
     // Only admins may delete, same as the WinForms AddJIG grid.
     private bool isAdmin;
+    private int userId;
+    // Extra photos and PDFs; null when the jig_attachments table is not installed yet.
+    private List<JigAttachment>? attachments = [];
+    private int extraProgress, pdfProgress;
+
+    private List<JigAttachment> ExtraPhotos => attachments?.Where(a => a.IsImage).ToList() ?? [];
+    private List<JigAttachment> Pdfs => attachments?.Where(a => !a.IsImage).ToList() ?? [];
 
     protected override async Task OnParametersSetAsync()
     {
         var user = (await Auth).User;
         isAdmin = user.IsAdmin();
+        userId = user.UserId();
         if (IsNew)
         {
             jig = new JigItem { Section = Lookups.SectionOrNull(QuerySection) ?? Lookups.Sections[0] };
@@ -127,6 +244,7 @@ else
         }
         jig = await GetJig.Handle(JigId!.Value);
         if (jig is null) { Nav.NavigateTo("/jigs"); return; }
+        attachments = await ListAttachments.Handle(jig.JigId);
     }
 
     private async Task SaveAsync()
@@ -160,7 +278,7 @@ else
     private async Task DeleteAsync()
     {
         if (!isAdmin) return;
-        var dialog = await Dialogs.ShowConfirmationAsync($"Delete JIG {jig?.ControlNo} and its photo? This cannot be undone.", "Delete", "Cancel", "Delete JIG");
+        var dialog = await Dialogs.ShowConfirmationAsync($"Delete JIG {jig?.ControlNo} with its photos and documents? This cannot be undone.", "Delete", "Cancel", "Delete JIG");
         if ((await dialog.Result).Cancelled) return;
         await DeleteJig.Handle(jig!.JigId);
         Toast.ShowSuccess("JIG deleted.");
@@ -188,10 +306,45 @@ else
         finally { f.LocalFile.Delete(); }
     }
 
+    /// Shared by the extra-photo and PDF drop zones; the handler decides the kind from the file type.
+    private async Task OnAttachmentsUploadedAsync(IEnumerable<FluentInputFileEventArgs> files)
+    {
+        extraProgress = pdfProgress = 0;
+        var saved = 0;
+        foreach (var f in files)
+        {
+            if (!string.IsNullOrEmpty(f.ErrorMessage)) { Toast.ShowError($"{f.Name}: {f.ErrorMessage}"); continue; }
+            if (f.LocalFile is null) continue;
+            try
+            {
+                await using var stream = f.LocalFile.OpenRead();
+                var (attachment, error) = await AddAttachment.Handle(jig!.JigId, stream, f.Name, f.ContentType, f.Size, userId);
+                if (error is not null) { Toast.ShowError($"{f.Name}: {error}"); continue; }
+                attachments?.Add(attachment!);
+                saved++;
+            }
+            catch (Exception ex) { Toast.ShowError($"{f.Name}: upload failed: {ex.Message}"); }
+            finally { f.LocalFile.Delete(); }
+        }
+        if (saved > 0) Toast.ShowSuccess(saved == 1 ? "File saved." : $"{saved} files saved.");
+    }
+
+    private async Task RemoveAttachmentAsync(JigAttachment a)
+    {
+        if (!isAdmin) return;
+        var what = a.IsImage ? "photo" : "document";
+        var dialog = await Dialogs.ShowConfirmationAsync($"Remove the {what} \"{a.OriginalName}\"? The file is deleted.", "Remove", "Cancel", $"Remove {what}");
+        if ((await dialog.Result).Cancelled) return;
+        await RemoveAttachment.Handle(a.AttachmentId);
+        attachments?.Remove(a);
+    }
+
+    private static string Size(int bytes) => bytes >= 1024 * 1024 ? $"{bytes / 1024.0 / 1024:0.#} MB" : $"{Math.Max(1, bytes / 1024)} KB";
+
     private async Task RemovePhotoAsync()
     {
         if (!isAdmin) return;
-        var dialog = await Dialogs.ShowConfirmationAsync($"Remove the photo of {jig!.ControlNo}? The file is deleted from the share.", "Remove", "Cancel", "Remove photo");
+        var dialog = await Dialogs.ShowConfirmationAsync($"Remove the photo of {jig!.ControlNo}? The file is deleted.", "Remove", "Cancel", "Remove photo");
         if ((await dialog.Result).Cancelled) return;
         await RemovePhoto.Handle(jig.JigId);
         jig.ImageUrl = null;

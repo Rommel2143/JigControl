@@ -128,12 +128,13 @@ public static class ApiEndpoints
             return Results.Ok(ApiJig.From((await get.Handle(jigId))!));
         });
 
-        MapPhotoUpload(secured);
+        MapJigFiles(secured);
     }
 
-    // Simple photo upload: multipart/form-data with one image in the "file" field. Saved under
-    // wwwroot/uploads/jigs/{jigId}/ and replaces the JIG's previous photo. Returns { imageUrl }.
-    private static void MapPhotoUpload(RouteGroupBuilder secured) =>
+    /// JIG files. Uploads are multipart/form-data with one file in the "file" field, saved under wwwroot/uploads/jigs/{jigId}/.
+    private static void MapJigFiles(RouteGroupBuilder secured)
+    {
+        // Main photo: replaces the JIG's previous one. Returns { imageUrl }.
         secured.MapPost("/jigs/{jigId:int}/photo", async (int jigId, IFormFile? file, ClaimsPrincipal u, GetJigHandler get, UploadJigPhotoHandler upload) =>
         {
             var jig = await get.Handle(jigId);
@@ -144,6 +145,26 @@ public static class ApiEndpoints
             var (imageUrl, error) = await upload.Handle(jigId, stream, file.FileName, file.ContentType ?? "", file.Length);
             return error is null ? Results.Ok(new { imageUrl }) : Results.BadRequest(new ApiError(error));
         });
+
+        // Extra photos (up to 4) and PDF documents (up to 5). Same "file" field; the kind follows the file type.
+        secured.MapGet("/jigs/{jigId:int}/attachments", async (int jigId, ClaimsPrincipal u, GetJigHandler get, ListJigAttachmentsHandler list) =>
+        {
+            var jig = await get.Handle(jigId);
+            if (jig is null || !InStation(u, jig)) return NotFound(jigId);
+            return Results.Ok(await list.Handle(jigId) ?? []);
+        });
+
+        secured.MapPost("/jigs/{jigId:int}/attachments", async (int jigId, IFormFile? file, ClaimsPrincipal u, GetJigHandler get, AddJigAttachmentHandler add) =>
+        {
+            var jig = await get.Handle(jigId);
+            if (jig is null || !InStation(u, jig)) return NotFound(jigId);
+            if (file is null || file.Length == 0) return Results.BadRequest(new ApiError("Send the file as multipart/form-data in a field named \"file\"."));
+
+            await using var stream = file.OpenReadStream();
+            var (attachment, error) = await add.Handle(jigId, stream, file.FileName, file.ContentType ?? "", file.Length, u.UserId());
+            return error is null ? Results.Ok(attachment) : Results.BadRequest(new ApiError(error));
+        });
+    }
 
     private static bool InStation(ClaimsPrincipal u, JigItem jig) => StationSection(u) is not { } s || jig.Section == s;
 
