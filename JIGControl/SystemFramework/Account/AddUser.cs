@@ -20,7 +20,7 @@ namespace QCInventoryF2.Account
         private void btnADD_Click(object sender, EventArgs e)
         {
             //add new user logic here
-            string query = "INSERT INTO trc_user.jig_users (username, password, firstname, lastname, admin) VALUES (@username, @password, @firstname, @lastname, 0)";
+            string query = "INSERT INTO jig_users (username, password, firstname, lastname, admin) VALUES (@username, @password, @firstname, @lastname, 0)";
             using (var conn = Database.conString.GetConnection())
             {
                 conn.Open();

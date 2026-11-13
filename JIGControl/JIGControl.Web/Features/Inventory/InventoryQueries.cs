@@ -34,7 +34,7 @@ public sealed class ListScannedHandler(IDbConnectionFactory db)
                    ji.timestamp
             FROM jig_inventory ji
             JOIN jig_masterlist jm ON ji.jig_id = jm.jig_id
-            JOIN trc_user.jig_users ju ON ju.user_id = ji.user_id
+            JOIN jig_users ju ON ju.user_id = ji.user_id
             WHERE ji.scan_month = @month AND ji.scan_year = @year AND (@section IS NULL OR jm.section = @section)
             ORDER BY ji.record_id DESC
             """, new { section, year, month });

@@ -25,7 +25,7 @@ namespace QCInventoryF2.JIG.Reporting
             ji.timestamp
         FROM jig_inventory ji
         INNER JOIN jig_masterlist jm ON ji.jig_id = jm.jig_id
-        INNER JOIN trc_user.jig_users ju ON ju.user_id = ji.user_id
+        INNER JOIN jig_users ju ON ju.user_id = ji.user_id
         WHERE ji.scan_month = @month
           AND ji.scan_year = YEAR(CURRENT_DATE())
         ORDER BY ji.timestamp ASC, jm.section DESC;

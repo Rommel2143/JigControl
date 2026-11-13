@@ -47,7 +47,7 @@ public sealed class AdminDashboardHandler(IDbConnectionFactory db)
         var scanners = await con.QueryAsync<(string User, long Scans, DateTime LastScan)>("""
             SELECT CONCAT(ju.firstname, ' ', ju.lastname) AS user, COUNT(*) AS scans, MAX(ji.timestamp) AS last_scan
             FROM jig_inventory ji
-            JOIN trc_user.jig_users ju ON ju.user_id = ji.user_id
+            JOIN jig_users ju ON ju.user_id = ji.user_id
             WHERE ji.scan_month = @month AND ji.scan_year = @year
             GROUP BY ji.user_id, ju.firstname, ju.lastname
             ORDER BY scans DESC

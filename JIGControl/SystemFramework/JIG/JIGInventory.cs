@@ -122,7 +122,7 @@ namespace QCInventoryF2.JIG
                 "ji.timestamp " +
                 "FROM jig_inventory ji " +
                 "JOIN jig_masterlist jm ON ji.jig_id = jm.jig_id " +
-                "JOIN trc_user.jig_users ju ON ju.user_id = ji.user_id " +
+                "JOIN jig_users ju ON ju.user_id = ji.user_id " +
                 "WHERE ji.inventory_status LIKE '%" + search + "%' AND ji.scan_month = " + (cmbMonth.SelectedIndex + 1) + " AND ji.scan_year = YEAR(CURRENT_DATE()) AND jm.section = '" + Properties.Settings.Default.Section + "' " +
                 "ORDER BY ji.record_id DESC",
                 datagrid1

@@ -2,3 +2,4 @@ App_Data/
 bin/
 obj/
 wwwroot/uploads/
+appsettings.Production.json

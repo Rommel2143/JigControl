@@ -18,7 +18,7 @@ public sealed class ListUsersHandler(IDbConnectionFactory db)
     {
         using var con = await db.OpenAsync(ct);
         var rows = await con.QueryAsync<UserRow>(
-            "SELECT user_id, username, firstname, lastname, admin FROM trc_user.jig_users ORDER BY username");
+            "SELECT user_id, username, firstname, lastname, admin FROM jig_users ORDER BY username");
         return rows.AsList();
     }
 }
@@ -30,11 +30,11 @@ public sealed class AddUserHandler(IDbConnectionFactory db)
     {
         using var con = await db.OpenAsync(ct);
         var exists = await con.ExecuteScalarAsync<long>(
-            "SELECT COUNT(*) FROM trc_user.jig_users WHERE username = @username", new { username });
+            "SELECT COUNT(*) FROM jig_users WHERE username = @username", new { username });
         if (exists > 0) return "That username is already taken.";
 
         await con.ExecuteAsync("""
-            INSERT INTO trc_user.jig_users (username, password, firstname, lastname, admin)
+            INSERT INTO jig_users (username, password, firstname, lastname, admin)
             VALUES (@username, @password, @firstname, @lastname, 0)
             """, new { username, password, firstname, lastname });
         return null;
@@ -47,6 +47,6 @@ public sealed class ResetPasswordHandler(IDbConnectionFactory db)
     public async Task Handle(int userId, CancellationToken ct = default)
     {
         using var con = await db.OpenAsync(ct);
-        await con.ExecuteAsync("UPDATE trc_user.jig_users SET password = '' WHERE user_id = @userId", new { userId });
+        await con.ExecuteAsync("UPDATE jig_users SET password = '' WHERE user_id = @userId", new { userId });
     }
 }

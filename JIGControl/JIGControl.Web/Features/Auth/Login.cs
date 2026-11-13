@@ -19,7 +19,7 @@ public sealed class LoginHandler(IDbConnectionFactory db)
     {
         using var con = await db.OpenAsync(ct);
         return await con.QuerySingleOrDefaultAsync<LoginUser>(
-            "SELECT user_id, username, firstname, lastname, admin FROM trc_user.jig_users WHERE username = @username AND password = @password",
+            "SELECT user_id, username, firstname, lastname, admin FROM jig_users WHERE username = @username AND password = @password",
             new { username, password });
     }
 }

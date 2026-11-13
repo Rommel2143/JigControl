@@ -27,7 +27,7 @@ namespace QCInventoryF2
                 using (var conn = Database.conString.GetConnection())
                 {
                     conn.Open();
-                    string query = "SELECT * FROM trc_user.jig_users WHERE username=@username AND password=@password";
+                    string query = "SELECT * FROM jig_users WHERE username=@username AND password=@password";
                     using (var cmd = new MySql.Data.MySqlClient.MySqlCommand(query, conn))
                     {
                         cmd.Parameters.AddWithValue("@username", username);
@@ -65,7 +65,7 @@ namespace QCInventoryF2
             {
                 conn.Open();
 
-                string query = @"UPDATE trc_user.jig_users
+                string query = @"UPDATE jig_users
                          SET password = @newpass 
                          WHERE user_id = @userid 
                          AND password = @oldpass";
@@ -88,7 +88,7 @@ namespace QCInventoryF2
             {
                 conn.Open();
 
-                string query = @"UPDATE trc_user.jig_users
+                string query = @"UPDATE jig_users
                          SET password = '' 
                          WHERE user_id = @userid";
 
@@ -107,7 +107,7 @@ namespace QCInventoryF2
             {
                 conn.Open();
 
-                string query = @"UPDATE trc_user.jig_users
+                string query = @"UPDATE jig_users
                          SET username = @username,
                              Firstname = @firstname,
                              Lastname = @lastname

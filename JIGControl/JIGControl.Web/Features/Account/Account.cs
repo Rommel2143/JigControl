@@ -10,7 +10,7 @@ public sealed class ChangePasswordHandler(IDbConnectionFactory db)
     {
         using var con = await db.OpenAsync(ct);
         var rows = await con.ExecuteAsync("""
-            UPDATE trc_user.jig_users SET password = @newPassword
+            UPDATE jig_users SET password = @newPassword
             WHERE user_id = @userId AND password = @currentPassword
             """, new { userId, currentPassword, newPassword });
         return rows > 0;
@@ -23,7 +23,7 @@ public sealed class UpdateProfileHandler(IDbConnectionFactory db)
     {
         using var con = await db.OpenAsync(ct);
         await con.ExecuteAsync(
-            "UPDATE trc_user.jig_users SET firstname = @firstname, lastname = @lastname WHERE user_id = @userId",
+            "UPDATE jig_users SET firstname = @firstname, lastname = @lastname WHERE user_id = @userId",
             new { userId, firstname, lastname });
     }
 }

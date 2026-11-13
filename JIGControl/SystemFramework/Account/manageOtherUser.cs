@@ -25,7 +25,7 @@ namespace QCInventoryF2.Account
 
         private void LoadUsers()
         {
-            usersTable = dbQueries.GetDataTable("SELECT * FROM trc_user.jig_users");
+            usersTable = dbQueries.GetDataTable("SELECT * FROM jig_users");
             datagridUsers.DataSource = usersTable;
 
             datagridUsers.Columns["password"].Visible = false;
@@ -151,7 +151,7 @@ namespace QCInventoryF2.Account
                       
 
                         string query = @"
-                    UPDATE trc_user.jig_users   
+                    UPDATE jig_users   
                     SET username = @username,
                         firstname = @firstname,
                         lastname = @lastname,
@@ -215,7 +215,7 @@ namespace QCInventoryF2.Account
                 if (addUserForm.ShowDialog() == DialogResult.OK)
                 {
                     // Refresh the users table after adding a new user
-                    usersTable = dbQueries.GetDataTable("SELECT * FROM trc_user.jig_users");
+                    usersTable = dbQueries.GetDataTable("SELECT * FROM jig_users");
                     datagridUsers.DataSource = usersTable;
                     isDirty = false; // reset dirty flag
                 }
