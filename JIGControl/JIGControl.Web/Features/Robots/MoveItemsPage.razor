@@ -1,0 +1,158 @@
+@page "/move"
+@attribute [Authorize(Roles = AppClaims.AdminRole)]
+@using JIGControl.Web.Features.Jigs
+@inject ListJigsHandler ListJigs
+@inject ListRobotsHandler ListRobots
+@inject MoveJigsToRobotsHandler MoveToRobots
+@inject MoveRobotsToJigsHandler MoveToJigs
+@inject IToastService Toast
+@inject IDialogService Dialogs
+
+<PageTitle>Move items</PageTitle>
+
+<h1 class="page-title">Move items</h1>
+<p class="page-intro">Fix items that are on the wrong list. Choose which way to move, tick the items, then press Move. Photos and documents go with them.</p>
+
+<div class="move-choices">
+    <button type="button" class="@(toRobots ? "move-choice active" : "move-choice")" @onclick="@(() => SwitchAsync(true))">
+        <span class="kpi-icon icon-blue"><FluentIcon Value="@(new Icons.Regular.Size24.Wrench())" Color="Color.Custom" CustomColor="currentColor" /></span>
+        <span class="move-arrow">→</span>
+        <span class="kpi-icon icon-purple"><FluentIcon Value="@(new Icons.Regular.Size24.Bot())" Color="Color.Custom" CustomColor="currentColor" /></span>
+        <span class="move-choice-text">
+            <strong>JIG → Robot Attachment</strong>
+            <span class="muted">It is a robot attachment, not a JIG. It stops being scanned and counted.</span>
+        </span>
+    </button>
+    <button type="button" class="@(!toRobots ? "move-choice active" : "move-choice")" @onclick="@(() => SwitchAsync(false))">
+        <span class="kpi-icon icon-purple"><FluentIcon Value="@(new Icons.Regular.Size24.Bot())" Color="Color.Custom" CustomColor="currentColor" /></span>
+        <span class="move-arrow">→</span>
+        <span class="kpi-icon icon-blue"><FluentIcon Value="@(new Icons.Regular.Size24.Wrench())" Color="Color.Custom" CustomColor="currentColor" /></span>
+        <span class="move-choice-text">
+            <strong>Robot Attachment → JIG</strong>
+            <span class="muted">It is a JIG after all. It is scanned and counted again.</span>
+        </span>
+    </button>
+</div>
+
+<div class="ribbon move-filters">
+    <FluentSelect TOption="string" Items="Lookups.SectionFilter" @bind-Value="section" @bind-Value:after="ClearSelection" Style="min-width:170px" />
+    <FluentSearch @bind-Value="search" @bind-Value:after="ClearSelection" Immediate="true" Placeholder="Search control no, part code, part name" Style="width:320px" />
+</div>
+
+@if (items is null)
+{
+    <FluentProgressRing />
+}
+else if (Shown.Count == 0)
+{
+    <div class="empty-state"><FluentIcon Value="@(new Icons.Regular.Size24.Search())" Color="Color.Custom" CustomColor="currentColor" /> No @(toRobots ? "JIGs" : "Robot Attachments") match.</div>
+}
+else
+{
+    <div class="move-bar">
+        <FluentCheckbox Value="@AllShownSelected" ValueChanged="@(v => SelectAllShown(v))" Label="@($"Select all shown ({Shown.Count})")" />
+        <span class="muted">@selected.Count selected</span>
+        <FluentButton Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size16.ArrowRight())" Disabled="@(selected.Count == 0 || moving)" OnClick="MoveAsync">
+            Move @selected.Count to @(toRobots ? "Robot Attachments" : "JIG list")
+        </FluentButton>
+    </div>
+    <div class="table-card">
+        <table class="simple-table">
+            <thead>
+                <tr><th style="width:44px"></th><th>Control No</th><th>Part name</th><th>Part code</th><th>Section</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var i in Shown.Take(limit))
+                {
+                    var id = i.Id;
+                    <tr class="@(selected.Contains(id) ? "row-selected" : "")" @onclick="@(() => Toggle(id))">
+                        <td @onclick:stopPropagation="true"><FluentCheckbox Value="@selected.Contains(id)" ValueChanged="@(v => Set(id, v))" /></td>
+                        <td class="name">@i.ControlNo</td>
+                        <td>@i.Partname</td>
+                        <td class="muted">@i.Partcode</td>
+                        <td>@i.Section</td>
+                        <td><StatusBadge Status="@i.Status" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Shown.Count > limit)
+    {
+        <button type="button" class="table-toggle" @onclick="@(() => limit += 100)">Show 100 more · @(Shown.Count - limit) not shown</button>
+    }
+}
+
+@code {
+    /// One row of either list, so the page can show JIGs and Robot Attachments the same way.
+    private sealed record Item(int Id, string ControlNo, string Partname, string Partcode, string Section, string? Status);
+
+    [CascadingParameter] private Task<AuthenticationState> Auth { get; set; } = default!;
+    private bool toRobots = true;
+    private bool moving;
+    private string section = Lookups.AllSections;
+    private string search = "";
+    private int limit = 100;
+    private List<Item>? items;
+    private readonly HashSet<int> selected = [];
+
+    private List<Item> Shown => (items ?? [])
+        .Where(i => Lookups.SectionOrNull(section) is not { } s || i.Section == s)
+        .Where(i => search.Length == 0
+                    || i.ControlNo.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || i.Partcode.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || i.Partname.Contains(search, StringComparison.OrdinalIgnoreCase))
+        .OrderBy(i => i.ControlNo).ToList();
+
+    private bool AllShownSelected => Shown.Count > 0 && Shown.All(i => selected.Contains(i.Id));
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        items = null;
+        selected.Clear();
+        items = toRobots
+            ? (await ListJigs.Handle(null)).Select(j => new Item(j.JigId, j.ControlNo, j.Partname, j.Partcode, j.Section, j.Status)).ToList()
+            : ((await ListRobots.Handle(null)) ?? []).Select(r => new Item(r.RobotId, r.ControlNo, r.Partname, r.Partcode, r.Section, r.Status)).ToList();
+    }
+
+    private async Task SwitchAsync(bool robots)
+    {
+        if (toRobots == robots) return;
+        toRobots = robots;
+        limit = 100;
+        await LoadAsync();
+    }
+
+    private void ClearSelection() { selected.Clear(); limit = 100; }
+    private void Toggle(int id) => Set(id, !selected.Contains(id));
+    private void Set(int id, bool on) { if (on) selected.Add(id); else selected.Remove(id); }
+    private void SelectAllShown(bool on) { foreach (var i in Shown) Set(i.Id, on); }
+
+    private async Task MoveAsync()
+    {
+        if (selected.Count == 0) return;
+        var names = (items ?? []).Where(i => selected.Contains(i.Id)).Select(i => i.ControlNo).ToList();
+        var list = string.Join(", ", names.Take(8)) + (names.Count > 8 ? $" and {names.Count - 8} more" : "");
+        var message = toRobots
+            ? $"Move {names.Count} item(s) to Robot Attachments? ({list}) They leave the JIG Master List and are no longer scanned or counted. Photos and documents go with them; open sticker requests are cancelled."
+            : $"Move {names.Count} item(s) to the JIG Master List? ({list}) Items that came from the JIG list get their old QR code and scan history back; others get a new QR code and a sticker request.";
+        var dialog = await Dialogs.ShowConfirmationAsync(message, "Move", "Cancel", toRobots ? "Move to Robot Attachments" : "Move to JIG list");
+        if ((await dialog.Result).Cancelled) return;
+
+        moving = true;
+        try
+        {
+            var userId = (await Auth).User.UserId();
+            var result = toRobots
+                ? await MoveToRobots.Handle(selected.ToList(), userId)
+                : (await MoveToJigs.Handle(selected.ToList(), userId)).Result;
+            if (result.Error is not null) { Toast.ShowError(result.Error); return; }
+            Toast.ShowSuccess($"{result.Moved} item(s) moved to {(toRobots ? "Robot Attachments" : "the JIG list")}.");
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toast.ShowError("Move failed: " + ex.Message); }
+        finally { moving = false; }
+    }
+}

@@ -1,6 +1,6 @@
 # JIGControl — Vault Index
 
-System for tracking QC **JIGs** (fixtures): master list with photos and PDFs, monthly QR-scan inventory, missing-JIG reports, QR sticker requests, user accounts. Two apps on one MySQL/MariaDB database (`jigmonitoring`):
+System for tracking QC **JIGs** (fixtures): master list with photos and PDFs, monthly QR-scan inventory, missing-JIG reports, QR sticker requests, user accounts, and a separate Robot Attachments master list (not part of the JIG inventory). Two apps on one MySQL/MariaDB database (`jigmonitoring`):
 - **Web** — Blazor Server, .NET 10, `JIGControl.Web/` — the admin/office app and the JSON API, hosted on IIS at `https://jigmonitoring.ptrci.local`
 - **Scanner** — WinForms, .NET 10, `JIGControl.Scanner/` — the scanning station, one section per PC, talks only to the web `/api`
 

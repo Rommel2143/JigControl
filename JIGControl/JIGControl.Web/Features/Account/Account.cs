@@ -8,6 +8,7 @@ public sealed class ChangePasswordHandler(IDbConnectionFactory db)
     /// True when the current password matched and the new one was saved.
     public async Task<bool> Handle(int userId, string currentPassword, string newPassword, CancellationToken ct = default)
     {
+        if (Passwords.Check(newPassword) is { } error) throw new ArgumentException(error, nameof(newPassword));
         using var con = await db.OpenAsync(ct);
         var rows = await con.ExecuteAsync("""
             UPDATE jig_users SET password = @newPassword

@@ -19,9 +19,15 @@ Small **.NET 10 WinForms** app (the only desktop app; the old .NET Framework Win
 - **JigsForm** (*JIG Master List* in the header) — the section's JIG master list (`GET /api/jigs`) plus pending sticker requests (`GET /api/sticker-requests?status=Pending`). Search box filters, and a scanned QR (`TRCJIG|id`) + Enter jumps to that JIG. **Sticker** column shows "Requested <date> · <reason>"; *Waiting for sticker only* filters to those. *+ New JIG* / *Edit* (or double-click) open **JigEditForm** (new JIGs get a request automatically). *Request sticker* (button or right-click) opens **StickerRequestDialog**: big reason buttons (Damaged, Missing, Faded, Wrong info, Other), optional remark, *Send request* (`POST /api/jigs/{id}/sticker-requests`; a JIG with an open request isn't asked again). If the server lacks the sticker API the list still works and says so. Deleting JIGs and photos stays in the web app (admin).
 
 ## Scan rules (server side, `ScanJigHandler` via `POST /api/scans`)
-Same as the web `ScanJigHandler` — QR `TRCJIG|<jig_id>`, JIG must exist, one scan per month (duplicate key → "already scanned") — **plus**: the JIG's `section` must equal the token's station section, otherwise it is rejected and nothing is written.
+Same as the web `ScanJigHandler` — QR `TRCJIG|<jig_id>`, JIG must exist, one scan per month (duplicate key → "already scanned") — **plus**: the JIG's `section` must equal the token's station section, otherwise it is rejected and nothing is written. An old sticker of an item moved to Robot Attachments is refused with "*X is a Robot Attachment, not a JIG*" ([[Web-App]] → Robot Attachments).
 
 Progress and missing use the shared month rule (expected = existed by the 1st), so the numbers match the web Missing page and Dashboard.
+
+## Look (2026-11-26)
+- **LoginForm**: two panels: green station panel (app badge, *THIS STATION SCANS* section chip) and the sign-in form (rounded inputs, *Show/Hide* password, Caps Lock warning, server address and *Station settings* in the footer).
+- **ScanForm**: header with section chip, operator initials and *JIG Master List* / *Sign out*; three stat cards (scanned with progress bar, still missing → list, progress %); condition as 5 big buttons instead of a dropdown; big QR box + result banner; latest scans and how-to as cards.
+- **JigsForm**: **checkboxes** on every row; *Tick all shown*; the main button becomes *Request N stickers* and sends one request per ticked JIG with one reason/remark (`StickerRequestDialog` takes a list; JIGs already waiting can't be ticked and are skipped). New JIGs still get their *New JIG* request automatically on the server (`CreateJigHandler`), and the New JIG form says so.
+- Shared kit in `Forms/Theme.cs`: `Card`, `InputBox`, `DialogHeader`, `RoomyRows`, primary/secondary buttons.
 
 ## Code
 `StationConfig.cs` (config + section/status lists copied from web `Lookups`), `ScannerApi.cs` (HttpClient wrapper for `/api`, `SessionExpiredException` on 401), `Forms/` (UI built in code, no designer files), `Program.cs` (login → scan loop).

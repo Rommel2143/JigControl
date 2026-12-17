@@ -12,6 +12,8 @@
     <FluentSelect TOption="string" Items="Lookups.SectionFilter" @bind-Value="section" @bind-Value:after="LoadAsync" Style="min-width:170px" />
     <FluentSearch @bind-Value="search" @bind-Value:after="ResetShown" Immediate="true" Placeholder="Search control no, part code, part name" Style="width:320px" />
     <FluentSelect TOption="string" Items="statusFilter" @bind-Value="status" @bind-Value:after="ResetShown" Style="min-width:170px" />
+    <FluentAnchor Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size20.ArrowDownload())" Href="@ExportUrl" Target="_blank"
+                  Title="Download the JIGs shown (section, status and search filters) as Excel">Export to Excel</FluentAnchor>
     <div class="view-toggle" role="group" aria-label="View">
         <FluentButton Appearance="@(view == "cards" ? Appearance.Accent : Appearance.Stealth)" Title="Cards"
                       IconStart="@(new Icons.Regular.Size20.Grid())" OnClick="@(() => view = "cards")" />
@@ -21,6 +23,7 @@
 </div>
 
 <h1 class="page-title">JIG Master List <span class="muted">· @section</span></h1>
+<p class="page-intro">Every JIG the plant owns. Search by control number or part, then open a JIG to see its photos, files and scan history.</p>
 
 @if (jigs is null)
 {
@@ -54,16 +57,6 @@ else
 {
     <FluentDataGrid TGridItem="JigItem" Items="Filtered" Pagination="pagination" ResizableColumns="true" ShowHover="true"
                     OnRowClick="OpenRow" Style="cursor:pointer">
-        <TemplateColumn Title="" Width="64px">
-            @if (context.PhotoSrc is string src)
-            {
-                <img class="thumb" src="@src" alt="" loading="lazy" />
-            }
-            else
-            {
-                <FluentIcon Value="@(new Icons.Regular.Size24.Image())" Color="Color.Disabled" />
-            }
-        </TemplateColumn>
         @if (Lookups.SectionOrNull(section) is null)
         {
             <PropertyColumn Property="@(j => j.Section)" Title="Section" Sortable="true" />
@@ -118,11 +111,17 @@ else
 
     private void ResetShown() => shown = PageSize;
 
+    private string ExportUrl =>
+        $"/jigs/export?section={Uri.EscapeDataString(Lookups.SectionOrNull(section) ?? "")}"
+        + $"&status={Uri.EscapeDataString(status == "All statuses" ? "" : status)}&search={Uri.EscapeDataString(search)}";
+
     // The new JIG starts in the section picked here (changeable on the form).
     private void NewJig() => Nav.NavigateTo($"/jigs/new?section={Uri.EscapeDataString(Lookups.SectionOrNull(section) ?? "")}");
 
     private void OpenRow(FluentDataGridRow<JigItem> row)
     {
-        if (row.Item is not null) Nav.NavigateTo($"/jigs/{row.Item.JigId}");
+        if (row.Item is null) return;
+        Nav.NavigateTo($"/jigs/{row.Item.JigId}");
     }
+
 }

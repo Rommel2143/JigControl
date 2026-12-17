@@ -6,7 +6,6 @@
 <PageTitle>Inventory</PageTitle>
 
 <div class="ribbon">
-    <FluentSelect TOption="string" Items="Lookups.SectionFilter" @bind-Value="section" @bind-Value:after="LoadAsync" Style="min-width:170px" />
     <FluentSelect TOption="int" Items="months" OptionText="@(m => Lookups.Months[m - 1])" OptionValue="@(m => m.ToString())"
                   @bind-SelectedOption="month" @bind-SelectedOption:after="LoadAsync" Style="min-width:150px" />
     <FluentNumberField TValue="int" @bind-Value="year" @bind-Value:after="LoadAsync" Min="2020" Max="2100" Style="width:110px" />
@@ -16,12 +15,54 @@
 </div>
 
 <h1 class="page-title">Inventory <span class="muted">· @section · @Lookups.Months[month - 1] @year</span></h1>
+<p class="page-intro">Every scan made this month, and the JIGs not scanned yet. Pick a section tab to see only that section.</p>
+
+@if (scanned is not null && missing is not null)
+{
+    <div class="section-tabs" role="tablist" aria-label="Section">
+        @foreach (var t in SectionTabs)
+        {
+            var name = t.Name;
+            <button type="button" role="tab" aria-selected="@(section == name ? "true" : "false")"
+                    class="@(section == name ? "section-tab active" : "section-tab")" @onclick="@(() => SelectSectionAsync(name))">
+                <span class="section-tab-name">@(name == Lookups.AllSections ? "All sections" : name)</span>
+                <span class="section-tab-count">@t.Scanned/@(t.Scanned + t.Missing)</span>
+                @if (t.Missing > 0)
+                {
+                    <span class="section-tab-missing" title="@($"{t.Missing} not scanned yet")">@t.Missing</span>
+                }
+                else
+                {
+                    <span class="section-tab-done" title="All scanned">✓</span>
+                }
+            </button>
+        }
+    </div>
+}
+
+@if (scanned is not null && missing is not null)
+{
+    var sc = ScannedShown.Count;
+    var ms = MissingShown.Count;
+    var expected = sc + ms;
+    var pct = expected == 0 ? 0 : Math.Round(sc * 100.0 / expected, 1);
+    <div class="kpi-row inv-summary reveal">
+        <div class="kpi-card">
+            <span class="kpi-icon icon-green"><FluentIcon Value="@(new Icons.Regular.Size24.CheckmarkCircle())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body"><div class="kpi-label">Scanned</div><div class="kpi-value">@sc</div><div class="kpi-sub">@pct% done</div></div>
+        </div>
+        <div class="@(ms > 0 ? "kpi-card kpi-alert" : "kpi-card")">
+            <span class="@(ms > 0 ? "kpi-icon icon-red" : "kpi-icon icon-green")"><FluentIcon Value="@(ms > 0 ? (Icon)new Icons.Regular.Size24.Warning() : new Icons.Regular.Size24.CheckmarkCircle())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body"><div class="kpi-label">Not scanned yet</div><div class="kpi-value">@ms</div><div class="kpi-sub">@(ms == 0 ? "all found" : "see the Missing tab")</div></div>
+        </div>
+    </div>
+}
 
 <FluentTabs ActiveTabId="@tab" OnTabChange="@(t => tab = t.Id!)">
-    <FluentTab Id="scanned" Label="@($"Scanned ({scanned?.Count ?? 0})")">
+    <FluentTab Id="scanned" Label="@($"Scanned ({ScannedShown.Count})")">
         @if (scanned is not null)
         {
-            <FluentDataGrid Items="scanned.AsQueryable()" Pagination="pScanned" ShowHover="true">
+            <FluentDataGrid Items="ScannedShown.AsQueryable()" Pagination="pScanned" ShowHover="true">
                 @if (AllSections)
                 {
                     <PropertyColumn Property="@(r => r.Section)" Title="Section" Sortable="true" />
@@ -35,10 +76,10 @@
             <FluentPaginator State="pScanned" />
         }
     </FluentTab>
-    <FluentTab Id="missing" Label="@($"Missing ({missing?.Count ?? 0})")">
+    <FluentTab Id="missing" Label="@($"Missing ({MissingShown.Count})")">
         @if (missing is not null)
         {
-            <FluentDataGrid Items="missing.AsQueryable()" Pagination="pMissing" ShowHover="true">
+            <FluentDataGrid Items="MissingShown.AsQueryable()" Pagination="pMissing" ShowHover="true">
                 @if (AllSections)
                 {
                     <PropertyColumn Property="@(r => r.Section)" Title="Section" Sortable="true" />
@@ -70,6 +111,31 @@
 
     private bool AllSections => Lookups.SectionOrNull(section) is null;
 
+    private List<ScannedRow> ScannedShown => (scanned ?? []).Where(r => AllSections || r.Section == section).ToList();
+    private List<MissingRow> MissingShown => (missing ?? []).Where(r => AllSections || r.Section == section).ToList();
+
+    private sealed record SectionTab(string Name, int Scanned, int Missing);
+
+    /// "All sections" first, then every section with JIGs to scan this month (Lookups order, unknown names last).
+    private List<SectionTab> SectionTabs
+    {
+        get
+        {
+            var tabs = new List<SectionTab> { new(Lookups.AllSections, scanned?.Count ?? 0, missing?.Count ?? 0) };
+            var names = (scanned ?? []).Select(r => r.Section).Concat((missing ?? []).Select(r => r.Section)).Distinct()
+                .OrderBy(n => Array.IndexOf(Lookups.Sections, n) is var i and >= 0 ? i : 99).ThenBy(n => n);
+            tabs.AddRange(names.Select(n => new SectionTab(n, (scanned ?? []).Count(r => r.Section == n), (missing ?? []).Count(r => r.Section == n))));
+            return tabs;
+        }
+    }
+
+    private async Task SelectSectionAsync(string name)
+    {
+        section = name;
+        await pScanned.SetCurrentPageIndexAsync(0);
+        await pMissing.SetCurrentPageIndexAsync(0);
+    }
+
     private string ExportUrl(string kind) =>
         $"/reports/export?kind={kind}&year={year}&month={month}&section={Uri.EscapeDataString(Lookups.SectionOrNull(section) ?? "")}";
 
@@ -81,9 +147,9 @@
 
     private async Task LoadAsync()
     {
-        var filter = Lookups.SectionOrNull(section);
-        scanned = await ListScanned.Handle(filter, year, month);
-        missing = await ListMissing.Handle(filter, year, month);
+        // All sections at once; the section tabs filter in memory so switching is instant and every tab has its count.
+        scanned = await ListScanned.Handle(null, year, month);
+        missing = await ListMissing.Handle(null, year, month);
         await pScanned.SetCurrentPageIndexAsync(0);
         await pMissing.SetCurrentPageIndexAsync(0);
     }

@@ -1,0 +1,139 @@
+@page "/robots"
+@attribute [Authorize]
+@using JIGControl.Web.Features.Jigs
+@inject ListRobotsHandler ListRobots
+@inject NavigationManager Nav
+
+<PageTitle>Robot Attachments</PageTitle>
+
+<div class="ribbon">
+    <FluentButton Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size20.Add())" OnClick="NewRobot" Disabled="@(robots is null)">New Robot Attachment</FluentButton>
+    <FluentButton Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size20.ArrowClockwise())" OnClick="LoadAsync">Refresh</FluentButton>
+    <FluentDivider Orientation="Orientation.Vertical" Style="height:24px" />
+    <FluentSelect TOption="string" Items="Lookups.SectionFilter" @bind-Value="section" @bind-Value:after="LoadAsync" Style="min-width:170px" />
+    <FluentSearch @bind-Value="search" @bind-Value:after="ResetShown" Immediate="true" Placeholder="Search control no, part code, part name" Style="width:320px" />
+    <FluentAnchor Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size20.ArrowDownload())" Href="@ExportUrl" Target="_blank"
+                  Title="Download the Robot Attachments shown (section and search filters) as Excel">Export to Excel</FluentAnchor>
+    <div class="view-toggle" role="group" aria-label="View">
+        <FluentButton Appearance="@(view == "cards" ? Appearance.Accent : Appearance.Stealth)" Title="Cards"
+                      IconStart="@(new Icons.Regular.Size20.Grid())" OnClick="@(() => view = "cards")" />
+        <FluentButton Appearance="@(view == "table" ? Appearance.Accent : Appearance.Stealth)" Title="Table"
+                      IconStart="@(new Icons.Regular.Size20.TextBulletListLtr())" OnClick="@(() => view = "table")" />
+    </div>
+</div>
+
+<h1 class="page-title">Robot Attachments <span class="muted">· @section</span></h1>
+<p class="page-intro">Items that are robot attachments, not JIGs. They are kept here for records and are never part of the monthly JIG inventory.</p>
+
+@if (notInstalled)
+{
+    <FluentMessageBar Intent="MessageIntent.Warning" AllowDismiss="false">@RobotAttachments.NotInstalled</FluentMessageBar>
+}
+else if (robots is null)
+{
+    <FluentProgressRing />
+}
+else
+{
+    <RobotSummary Items="robots" OnSection="FilterSectionAsync" />
+}
+
+@if (robots is null)
+{
+    @* nothing loaded: message or progress ring above *@
+}
+else if (view == "cards")
+{
+    var all = Filtered.ToList();
+    if (all.Count == 0)
+    {
+        <p class="muted">No Robot Attachments@(search.Length > 0 ? " match" : " yet").</p>
+    }
+    else
+    {
+        <div class="jig-grid">
+            @foreach (var r in all.Take(shown))
+            {
+                <RobotCard @key="r.RobotId" Robot="r" ShowSection="@(Lookups.SectionOrNull(section) is null)" />
+            }
+        </div>
+        <div class="jig-grid-more">
+            <span class="muted">Showing @Math.Min(shown, all.Count) of @all.Count</span>
+            @if (shown < all.Count)
+            {
+                <FluentButton Appearance="Appearance.Outline" OnClick="@(() => shown += PageSize)">Show more</FluentButton>
+            }
+        </div>
+    }
+}
+else
+{
+    <FluentDataGrid TGridItem="RobotItem" Items="Filtered" Pagination="pagination" ResizableColumns="true" ShowHover="true"
+                    OnRowClick="OpenRow" Style="cursor:pointer">
+        @if (Lookups.SectionOrNull(section) is null)
+        {
+            <PropertyColumn Property="@(r => r.Section)" Title="Section" Sortable="true" />
+        }
+        <PropertyColumn Property="@(r => r.ControlNo)" Title="Control No" Sortable="true" />
+        <PropertyColumn Property="@(r => r.Partcode)" Title="Part Code" Sortable="true" />
+        <PropertyColumn Property="@(r => r.Partname)" Title="Part Name" Sortable="true" />
+        <TemplateColumn Title="Status" SortBy="@(GridSort<RobotItem>.ByAscending(r => r.Status))">
+            <StatusBadge Status="@context.Status" />
+        </TemplateColumn>
+        <PropertyColumn Property="@(r => r.MovedAt)" Title="Moved from JIGs" Format="yyyy-MM-dd" Sortable="true" />
+    </FluentDataGrid>
+    <FluentPaginator State="pagination" />
+}
+
+@code {
+    private List<RobotItem>? robots;
+    private bool notInstalled;
+    private string search = "";
+    private string section = Lookups.AllSections;
+    private readonly PaginationState pagination = new() { ItemsPerPage = 15 };
+
+    private const int PageSize = 24;
+    private string view = "cards";
+    private int shown = PageSize;
+
+    [SupplyParameterFromQuery(Name = "section")] private string? QuerySection { get; set; }
+
+    private IQueryable<RobotItem> Filtered => (robots ?? []).AsQueryable()
+        .Where(r => search.Length == 0
+                    || r.ControlNo.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || r.Partcode.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || r.Partname.Contains(search, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        section = Lookups.SectionOrNull(QuerySection) ?? Lookups.AllSections;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        robots = await ListRobots.Handle(Lookups.SectionOrNull(section));
+        notInstalled = robots is null;
+        shown = PageSize;
+        await pagination.SetCurrentPageIndexAsync(0);
+    }
+
+    private void ResetShown() => shown = PageSize;
+
+    private string ExportUrl =>
+        $"/robots/export?section={Uri.EscapeDataString(Lookups.SectionOrNull(section) ?? "")}&search={Uri.EscapeDataString(search)}";
+
+    private async Task FilterSectionAsync(string s)
+    {
+        if (Lookups.SectionOrNull(s) is null) return;
+        section = s;
+        await LoadAsync();
+    }
+
+    private void NewRobot() => Nav.NavigateTo($"/robots/new?section={Uri.EscapeDataString(Lookups.SectionOrNull(section) ?? "")}");
+
+    private void OpenRow(FluentDataGridRow<RobotItem> row)
+    {
+        if (row.Item is not null) Nav.NavigateTo($"/robots/{row.Item.RobotId}");
+    }
+}

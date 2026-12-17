@@ -1,0 +1,350 @@
+@page "/robots/new"
+@page "/robots/{RobotId:int}"
+@attribute [Authorize]
+@using JIGControl.Web.Features.Jigs
+@using MySqlConnector
+@inject GetRobotHandler GetRobot
+@inject CreateRobotHandler CreateRobot
+@inject UpdateRobotHandler UpdateRobot
+@inject DeleteRobotHandler DeleteRobot
+@inject UploadRobotPhotoHandler UploadPhoto
+@inject RemoveRobotPhotoHandler RemovePhoto
+@inject ListRobotFilesHandler ListFiles
+@inject AddRobotFileHandler AddFile
+@inject RemoveRobotFileHandler RemoveFile
+@inject NavigationManager Nav
+@inject IToastService Toast
+@inject IDialogService Dialogs
+
+<PageTitle>@(IsNew ? "New Robot Attachment" : robot?.ControlNo)</PageTitle>
+
+<div class="ribbon">
+    <FluentButton Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size20.ArrowLeft())" OnClick="@(() => Nav.NavigateTo("/robots"))">Back</FluentButton>
+    <FluentButton Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size20.Save())" OnClick="SaveAsync" Disabled="saving">Save</FluentButton>
+    @if (!IsNew && isAdmin)
+    {
+        <FluentButton Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size20.Delete())" OnClick="DeleteAsync">Delete</FluentButton>
+    }
+</div>
+
+<h1 class="page-title">@(IsNew ? "New Robot Attachment" : $"Robot Attachment {robot?.ControlNo}")</h1>
+
+@if (robot is null)
+{
+    <FluentProgressRing />
+}
+else
+{
+    <div class="two-col">
+        <FluentCard>
+            <h2 class="card-title">Details</h2>
+            <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
+                <FluentTextField @bind-Value="robot.ControlNo" Label="Control No" Required="true" Style="width:100%" />
+                <FluentTextField @bind-Value="robot.Partcode" Label="Part Code" Required="true" Style="width:100%" />
+                <FluentTextField @bind-Value="robot.Partname" Label="Part Name" Required="true" Style="width:100%" />
+                @if (IsNew)
+                {
+                    <FluentSelect TOption="string" Label="Section" Items="Lookups.Sections" @bind-Value="robot.Section" Style="width:100%" />
+                }
+                else
+                {
+                    <FluentTextField Value="@robot.Section" Label="Section" ReadOnly="true" Style="width:100%" />
+                }
+                <FluentSelect TOption="string" Label="Status" Items="Lookups.JigStatuses" @bind-Value="robot.Status" Style="width:100%" />
+                <div class="muted">
+                    Not a JIG: not scanned and not counted in the JIG inventory.
+                    @if (robot.FormerJigId is int old)
+                    {
+                        <br />
+                        <span>Moved from the JIG list@(robot.MovedAt is DateTime m ? $" on {m:MMM d, yyyy}" : ""). Its old sticker <code>TRCJIG|@old</code> is refused by the scanner.</span>
+                    }
+                </div>
+            </FluentStack>
+        </FluentCard>
+
+        <FluentCard>
+            <h2 class="card-title">Photos <span class="muted">· main photo shows on the card</span></h2>
+            @if (IsNew)
+            {
+                <p class="muted">Save first, then add a photo.</p>
+            }
+            else
+            {
+                @if (robot.PhotoSrc is string src)
+                {
+                    <div class="photo-tile photo-single">
+                        <a href="@src" target="_blank"><img src="@src" alt="Photo of @robot.ControlNo" /></a>
+                        <div class="photo-meta">
+                            <span title="@robot.ImageUrl">@robot.ImageUrl</span>
+                            @if (isAdmin)
+                            {
+                                <FluentButton Appearance="Appearance.Stealth" Title="Remove photo" IconStart="@(new Icons.Regular.Size16.Delete())" OnClick="RemovePhotoAsync" />
+                            }
+                        </div>
+                    </div>
+                }
+
+                <FluentInputFile Id="robot-photo-upload"
+                                 Mode="InputFileMode.SaveToTemporaryFolder"
+                                 Multiple="false"
+                                 MaximumFileCount="1"
+                                 MaximumFileSize="@PhotoStorage.MaxBytes"
+                                 Accept="image/*"
+                                 @bind-ProgressPercent="progress"
+                                 OnCompleted="OnPhotoUploadedAsync"
+                                 Class="drop-zone"
+                                 Style="margin-top:12px">
+                    <ChildContent>
+                        <label for="robot-photo-upload" class="drop-label">
+                            <FluentIcon Value="@(new Icons.Regular.Size32.ImageAdd())" Color="Color.Accent" />
+                            <span>@(robot.ImageUrl is null ? "Drop the main photo here or " : "Replace the main photo: drop here or ")<strong>browse</strong></span>
+                            <span class="muted">JPG, PNG, WEBP, GIF · up to 10 MB</span>
+                        </label>
+                        @if (progress is > 0 and < 100)
+                        {
+                            <FluentProgress Value="progress" Style="width:100%" />
+                        }
+                    </ChildContent>
+                </FluentInputFile>
+
+                <h3 class="sub-title">More photos <span class="muted">· @ExtraPhotos.Count of @JigAttachments.MaxImages</span></h3>
+                @if (ExtraPhotos.Count > 0)
+                {
+                    <div class="photo-grid photo-grid-compact">
+                        @foreach (var f in ExtraPhotos)
+                        {
+                            <div class="photo-tile" @key="f.FileId">
+                                <a href="@f.FileUrl" target="_blank" title="@f.OriginalName"><img src="@f.FileUrl" alt="@f.OriginalName" loading="lazy" /></a>
+                                <div class="photo-meta">
+                                    <span title="@f.OriginalName">@f.OriginalName</span>
+                                    @if (isAdmin)
+                                    {
+                                        <FluentButton Appearance="Appearance.Stealth" Title="Remove photo" IconStart="@(new Icons.Regular.Size16.Delete())" OnClick="@(() => RemoveFileAsync(f))" />
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                @if (ExtraPhotos.Count < JigAttachments.MaxImages)
+                {
+                    <FluentInputFile Id="robot-extra-upload"
+                                     Mode="InputFileMode.SaveToTemporaryFolder"
+                                     Multiple="true"
+                                     MaximumFileCount="@(JigAttachments.MaxImages - ExtraPhotos.Count)"
+                                     MaximumFileSize="@PhotoStorage.MaxBytes"
+                                     Accept="image/*"
+                                     @bind-ProgressPercent="extraProgress"
+                                     OnCompleted="OnFilesUploadedAsync"
+                                     Class="drop-zone drop-zone-compact"
+                                     Style="margin-top:8px">
+                        <ChildContent>
+                            <label for="robot-extra-upload" class="drop-label">
+                                <FluentIcon Value="@(new Icons.Regular.Size24.ImageMultiple())" Color="Color.Accent" />
+                                <span>Add up to @(JigAttachments.MaxImages - ExtraPhotos.Count) more photo@(JigAttachments.MaxImages - ExtraPhotos.Count == 1 ? "" : "s") · <strong>browse</strong></span>
+                            </label>
+                            @if (extraProgress is > 0 and < 100)
+                            {
+                                <FluentProgress Value="extraProgress" Style="width:100%" />
+                            }
+                        </ChildContent>
+                    </FluentInputFile>
+                }
+            }
+        </FluentCard>
+    </div>
+
+    @if (!IsNew)
+    {
+        <FluentCard Style="margin-top:16px">
+            <h2 class="card-title">Documents <span class="muted">· PDF · @Pdfs.Count of @JigAttachments.MaxPdfs</span></h2>
+            @if (Pdfs.Count == 0)
+            {
+                <p class="muted">No documents yet. Add drawings, manuals or inspection sheets as PDF.</p>
+            }
+            else
+            {
+                <ul class="doc-list">
+                    @foreach (var f in Pdfs)
+                    {
+                        <li @key="f.FileId">
+                            <FluentIcon Value="@(new Icons.Regular.Size24.DocumentPdf())" Color="Color.Custom" CustomColor="#C50F1F" />
+                            <a class="doc-name" href="@f.FileUrl" target="_blank" title="Open @f.OriginalName">@f.OriginalName</a>
+                            <span class="muted">@Size(f.SizeBytes)</span>
+                            <span class="muted doc-who">@f.UploadedAt.ToString("MMM d, yyyy")@(f.UploadedBy is null ? "" : $" · {f.UploadedBy}")</span>
+                            <FluentAnchor Appearance="Appearance.Stealth" Href="@f.FileUrl" Target="_blank" IconStart="@(new Icons.Regular.Size16.Open())" Title="Open">Open</FluentAnchor>
+                            @if (isAdmin)
+                            {
+                                <FluentButton Appearance="Appearance.Stealth" Title="Remove document" IconStart="@(new Icons.Regular.Size16.Delete())" OnClick="@(() => RemoveFileAsync(f))" />
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            @if (Pdfs.Count < JigAttachments.MaxPdfs)
+            {
+                <FluentInputFile Id="robot-pdf-upload"
+                                 Mode="InputFileMode.SaveToTemporaryFolder"
+                                 Multiple="true"
+                                 MaximumFileCount="@(JigAttachments.MaxPdfs - Pdfs.Count)"
+                                 MaximumFileSize="@JigAttachments.MaxPdfBytes"
+                                 Accept=".pdf,application/pdf"
+                                 @bind-ProgressPercent="pdfProgress"
+                                 OnCompleted="OnFilesUploadedAsync"
+                                 Class="drop-zone drop-zone-compact"
+                                 Style="margin-top:12px">
+                    <ChildContent>
+                        <label for="robot-pdf-upload" class="drop-label">
+                            <FluentIcon Value="@(new Icons.Regular.Size24.DocumentAdd())" Color="Color.Accent" />
+                            <span>Drop PDF files here or <strong>browse</strong></span>
+                            <span class="muted">PDF · up to 20 MB each</span>
+                        </label>
+                        @if (pdfProgress is > 0 and < 100)
+                        {
+                            <FluentProgress Value="pdfProgress" Style="width:100%" />
+                        }
+                    </ChildContent>
+                </FluentInputFile>
+            }
+        </FluentCard>
+    }
+}
+
+@code {
+    [Parameter] public int? RobotId { get; set; }
+    [CascadingParameter] private Task<AuthenticationState> Auth { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "section")] private string? QuerySection { get; set; }
+
+    private bool IsNew => RobotId is null;
+    private RobotItem? robot;
+    private List<RobotFile> files = [];
+    private int progress, extraProgress, pdfProgress;
+    private bool saving;
+    private bool isAdmin;
+    private int userId;
+
+    private List<RobotFile> ExtraPhotos => files.Where(f => f.IsImage).ToList();
+    private List<RobotFile> Pdfs => files.Where(f => !f.IsImage).ToList();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await Auth).User;
+        isAdmin = user.IsAdmin();
+        userId = user.UserId();
+        if (IsNew)
+        {
+            robot = new RobotItem { Section = Lookups.SectionOrNull(QuerySection) ?? Lookups.Sections[0] };
+            return;
+        }
+        robot = await GetRobot.Handle(RobotId!.Value);
+        if (robot is null) { Nav.NavigateTo("/robots"); return; }
+        files = await ListFiles.Handle(robot.RobotId);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (robot is null) return;
+        if (string.IsNullOrWhiteSpace(robot.ControlNo) || string.IsNullOrWhiteSpace(robot.Partcode) || string.IsNullOrWhiteSpace(robot.Partname)
+            || !Lookups.Sections.Contains(robot.Section))
+        {
+            Toast.ShowWarning("Control No, Part Code, Part Name and Section are required.");
+            return;
+        }
+        robot.ControlNo = robot.ControlNo.Trim();
+        robot.Partcode = robot.Partcode.Trim();
+        robot.Partname = robot.Partname.Trim();
+        saving = true;
+        try
+        {
+            if (IsNew)
+            {
+                var id = await CreateRobot.Handle(robot.ControlNo, robot.Partcode, robot.Partname, robot.Section, robot.Status);
+                Toast.ShowSuccess("Robot Attachment added.");
+                Nav.NavigateTo($"/robots/{id}");
+            }
+            else
+            {
+                await UpdateRobot.Handle(robot);
+                Toast.ShowSuccess("Robot Attachment saved.");
+            }
+        }
+        catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+        {
+            Toast.ShowError($"Control No {robot.ControlNo} already exists in {robot.Section}.");
+        }
+        catch (Exception ex) { Toast.ShowError("Save failed: " + ex.Message); }
+        finally { saving = false; }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (!isAdmin) return;
+        var dialog = await Dialogs.ShowConfirmationAsync($"Delete Robot Attachment {robot?.ControlNo} with its photos and documents? This cannot be undone.", "Delete", "Cancel", "Delete Robot Attachment");
+        if ((await dialog.Result).Cancelled) return;
+        await DeleteRobot.Handle(robot!.RobotId);
+        Toast.ShowSuccess("Robot Attachment deleted.");
+        Nav.NavigateTo("/robots");
+    }
+
+    private async Task OnPhotoUploadedAsync(IEnumerable<FluentInputFileEventArgs> uploaded)
+    {
+        var f = uploaded.FirstOrDefault();
+        progress = 0;
+        if (f is null) return;
+        if (!string.IsNullOrEmpty(f.ErrorMessage)) { Toast.ShowError($"{f.Name}: {f.ErrorMessage}"); return; }
+        if (f.LocalFile is null) return;
+        try
+        {
+            await using var stream = f.LocalFile.OpenRead();
+            var (imageUrl, error) = await UploadPhoto.Handle(robot!.RobotId, stream, f.Name, f.ContentType, f.Size);
+            if (error is not null) { Toast.ShowError(error); return; }
+            robot.ImageUrl = imageUrl;
+            Toast.ShowSuccess("Photo saved.");
+        }
+        catch (Exception ex) { Toast.ShowError("Upload failed: " + ex.Message); }
+        finally { f.LocalFile.Delete(); }
+    }
+
+    private async Task OnFilesUploadedAsync(IEnumerable<FluentInputFileEventArgs> uploaded)
+    {
+        extraProgress = pdfProgress = 0;
+        var saved = 0;
+        foreach (var f in uploaded)
+        {
+            if (!string.IsNullOrEmpty(f.ErrorMessage)) { Toast.ShowError($"{f.Name}: {f.ErrorMessage}"); continue; }
+            if (f.LocalFile is null) continue;
+            try
+            {
+                await using var stream = f.LocalFile.OpenRead();
+                var (file, error) = await AddFile.Handle(robot!.RobotId, stream, f.Name, f.ContentType, f.Size, userId);
+                if (error is not null) { Toast.ShowError($"{f.Name}: {error}"); continue; }
+                files.Add(file!);
+                saved++;
+            }
+            catch (Exception ex) { Toast.ShowError($"{f.Name}: upload failed: {ex.Message}"); }
+            finally { f.LocalFile.Delete(); }
+        }
+        if (saved > 0) Toast.ShowSuccess(saved == 1 ? "File saved." : $"{saved} files saved.");
+    }
+
+    private async Task RemoveFileAsync(RobotFile f)
+    {
+        if (!isAdmin) return;
+        var what = f.IsImage ? "photo" : "document";
+        var dialog = await Dialogs.ShowConfirmationAsync($"Remove the {what} \"{f.OriginalName}\"? The file is deleted.", "Remove", "Cancel", $"Remove {what}");
+        if ((await dialog.Result).Cancelled) return;
+        await RemoveFile.Handle(f.FileId);
+        files.Remove(f);
+    }
+
+    private async Task RemovePhotoAsync()
+    {
+        if (!isAdmin) return;
+        var dialog = await Dialogs.ShowConfirmationAsync($"Remove the photo of {robot!.ControlNo}? The file is deleted.", "Remove", "Cancel", "Remove photo");
+        if ((await dialog.Result).Cancelled) return;
+        await RemovePhoto.Handle(robot.RobotId);
+        robot.ImageUrl = null;
+    }
+
+    private static string Size(int bytes) => bytes >= 1024 * 1024 ? $"{bytes / 1024.0 / 1024:0.#} MB" : $"{Math.Max(1, bytes / 1024)} KB";
+}

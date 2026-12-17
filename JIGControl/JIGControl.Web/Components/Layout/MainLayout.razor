@@ -37,17 +37,28 @@
     <div class="app-body">
         <nav class="app-nav">
             <FluentNavMenu Width="220" Collapsible="true" Title="Navigation">
-                <FluentNavLink Href="/" Match="NavLinkMatch.All" Icon="@(new Icons.Regular.Size20.Home())">Dashboard</FluentNavLink>
-                <FluentNavLink Href="/jigs" Icon="@(new Icons.Regular.Size20.Wrench())">JIG Master List</FluentNavLink>
-                <FluentNavLink Href="/inventory" Icon="@(new Icons.Regular.Size20.ClipboardTaskListLtr())">Inventory</FluentNavLink>
-                <FluentNavLink Href="/missing" Icon="@(new Icons.Regular.Size20.ErrorCircle())">Missing JIGs</FluentNavLink>
-                <FluentNavLink Href="/reports" Icon="@(new Icons.Regular.Size20.DataBarHorizontal())">Reports</FluentNavLink>
-                <AuthorizeView Roles="@AppClaims.AdminRole">
-                    <FluentNavLink Href="/stickers" Icon="@(new Icons.Regular.Size20.Print())">Sticker Requests</FluentNavLink>
-                    <FluentNavLink Href="/new-jigs" Icon="@(new Icons.Regular.Size20.CalendarAdd())">New JIGs</FluentNavLink>
-                    <FluentNavLink Href="/users" Icon="@(new Icons.Regular.Size20.People())">Users</FluentNavLink>
-                </AuthorizeView>
-                <FluentNavLink Href="/account" Icon="@(new Icons.Regular.Size20.PersonSettings())">Account</FluentNavLink>
+                @* Three groups: everything about JIGs, Robot Attachments (not JIGs), and administration / own account. *@
+                <FluentNavGroup Title="JIGs" Icon="@(new Icons.Regular.Size20.Wrench())" Expanded="true">
+                    <FluentNavLink Href="/" Match="NavLinkMatch.All" Icon="@(new Icons.Regular.Size20.Home())">Dashboard</FluentNavLink>
+                    <FluentNavLink Href="/jigs" Icon="@(new Icons.Regular.Size20.Wrench())">JIG Master List</FluentNavLink>
+                    <FluentNavLink Href="/inventory" Icon="@(new Icons.Regular.Size20.ClipboardTaskListLtr())">Inventory</FluentNavLink>
+                    <FluentNavLink Href="/missing" Icon="@(new Icons.Regular.Size20.ErrorCircle())">Missing JIGs</FluentNavLink>
+                    <FluentNavLink Href="/reports" Icon="@(new Icons.Regular.Size20.DataBarHorizontal())">Reports</FluentNavLink>
+                    <AuthorizeView Roles="@AppClaims.AdminRole">
+                        <FluentNavLink Href="/new-jigs" Icon="@(new Icons.Regular.Size20.CalendarAdd())">New JIGs</FluentNavLink>
+                        <FluentNavLink Href="/stickers" Icon="@(new Icons.Regular.Size20.Print())">Sticker Requests</FluentNavLink>
+                    </AuthorizeView>
+                </FluentNavGroup>
+                <FluentNavGroup Title="Robot Attachments" Icon="@(new Icons.Regular.Size20.Bot())" Expanded="true">
+                    <FluentNavLink Href="/robots" Icon="@(new Icons.Regular.Size20.Bot())">Master List</FluentNavLink>
+                </FluentNavGroup>
+                <FluentNavGroup Title="Administration" Icon="@(new Icons.Regular.Size20.Settings())" Expanded="true">
+                    <AuthorizeView Roles="@AppClaims.AdminRole">
+                        <FluentNavLink Href="/users" Icon="@(new Icons.Regular.Size20.People())">Users</FluentNavLink>
+                        <FluentNavLink Href="/move" Icon="@(new Icons.Regular.Size20.ArrowSwap())">Move items</FluentNavLink>
+                    </AuthorizeView>
+                    <FluentNavLink Href="/account" Icon="@(new Icons.Regular.Size20.PersonSettings())">Account</FluentNavLink>
+                </FluentNavGroup>
             </FluentNavMenu>
         </nav>
         <main class="app-content">

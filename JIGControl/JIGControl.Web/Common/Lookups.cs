@@ -16,6 +16,17 @@ public static class Lookups
 
     public static readonly string[] JigStatuses = ["Available", "In-Use", "Under Repair", "For Modification", "Other"];
 
+    /// The standard JIG status a typed value means, ignoring case, spaces and dashes ("INUSE", "in use" → "In-Use");
+    /// null when it is none of them (e.g. a QR code scanned into the status field).
+    public static string? CanonicalStatus(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var key = Letters(value);
+        return JigStatuses.FirstOrDefault(s => string.Equals(Letters(s), key, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string Letters(string s) => new(s.Where(char.IsLetter).ToArray());
+
     public static readonly string[] Months =
         System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.MonthNames.Take(12).ToArray();
 }

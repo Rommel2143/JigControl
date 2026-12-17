@@ -1,0 +1,104 @@
+@* A count per month as columns, every column labeled. Click a month to select it; hover for the tooltip.
+   When one month dwarfs the rest (e.g. the first import of the master list), its column is cut short with a
+   break mark so the other months stay readable - its label still shows the real number. *@
+<div class="viz chart-wrap" @onpointerleave="@(() => hover = null)">
+    <svg viewBox="0 0 @W @H" role="img" aria-label="@AriaLabel">
+        @foreach (var t in ticks)
+        {
+            <g>
+                <line x1="@L" x2="@(W - Rt)" y1="@F(Y(t))" y2="@F(Y(t))" class="grid" />
+                <text x="@(L - 6)" y="@F(Y(t) + 4)" class="axis" text-anchor="end">@t</text>
+            </g>
+        }
+        @if (Selected is >= 1 and <= 12)
+        {
+            <rect x="@F(X(Selected) - Gap / 2)" y="@T" width="@F(ColW + Gap)" height="@(H - T - B)" class="band" />
+        }
+        @for (var m = 1; m <= 12; m++)
+        {
+            var month = m;
+            var v = Values.Count >= m ? Values[m - 1] : 0;
+            var x = X(m);
+            var shown = Math.Min(v, max);
+            if (v > 0)
+            {
+                <path d="@Column(x, shown)" class="@(m == Selected ? "col col-selected" : "col")" />
+                if (v > max)
+                {
+                    <path d="@($"M{F(x - 1)},{F(T + 16)} L{F(x + ColW + 1)},{F(T + 10)} M{F(x - 1)},{F(T + 22)} L{F(x + ColW + 1)},{F(T + 16)}")" class="break" />
+                }
+            }
+            if (m <= LastMonth)
+            {
+                <g><text x="@F(x + ColW / 2)" y="@F(Y(shown) - 6)" class="@(m == Selected || m == hover ? "val val-strong" : "val")" text-anchor="middle">@(v > 0 ? $"{Prefix}{v}" : "0")</text></g>
+            }
+            <g><text x="@F(x + ColW / 2)" y="@(H - 8)" class="@(m == Selected ? "axis-strong" : "axis")" text-anchor="middle">@Lookups.Months[m - 1][..3]</text></g>
+            <rect x="@F(x - Gap / 2)" y="@T" width="@F(ColW + Gap)" height="@(H - T - B)" class="hit hit-click"
+                  @onpointerover="@(() => hover = month)" @onclick="@(() => OnSelect.InvokeAsync(month))" />
+        }
+    </svg>
+
+    @if (hover is int h)
+    {
+        <div class="viz-tip" style="left:@F(Math.Clamp((X(h) + ColW / 2) / W * 100, 12, 88))%">
+            <strong>@Lookups.Months[h - 1] @Year</strong>
+            <span>@Prefix@(Values.Count >= h ? Values[h - 1] : 0) @Unit</span>
+            @if (Totals is not null && Totals.Count >= h)
+            {
+                <span class="muted">@Totals[h - 1] in total at month end</span>
+            }
+            <span class="muted">Click to see them</span>
+        </div>
+    }
+</div>
+@if (clipped)
+{
+    <div class="chart-legend"><span>≈ A cut column is too tall to draw to scale; its label shows the real number.</span></div>
+}
+
+@code {
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter, EditorRequired] public List<int> Values { get; set; } = [];
+    [Parameter] public List<int>? Totals { get; set; }
+    [Parameter] public int Selected { get; set; }
+    [Parameter] public string Unit { get; set; } = "";
+    [Parameter] public string Prefix { get; set; } = "";
+    /// Months after this get no "0" label (they have not happened yet).
+    [Parameter] public int LastMonth { get; set; } = 12;
+    [Parameter] public EventCallback<int> OnSelect { get; set; }
+
+    private const int W = 1200, H = 220, L = 40, Rt = 8, T = 24, B = 26;
+    private const double Gap = 18;
+    private static double ColW => (W - L - Rt - Gap * 12) / 12.0;
+    private int max = 1;
+    private int[] ticks = [0, 1];
+    private bool clipped;
+    private int? hover;
+
+    protected override void OnParametersSet()
+    {
+        var sorted = Values.OrderByDescending(v => v).ToList();
+        var top = sorted.FirstOrDefault();
+        var second = sorted.Skip(1).FirstOrDefault();
+        // Cut the tallest column only when it is more than 3x the next one.
+        var scaleTo = second > 0 && top > second * 3 ? (int)Math.Ceiling(second * 1.3) : top;
+        (max, ticks) = BurnUpChart.NiceAxis(scaleTo);
+        clipped = Values.Any(v => v > max);
+    }
+
+    private string AriaLabel => $"{Unit} by month, {Year}: " +
+        string.Join(", ", Values.Select((v, i) => $"{Lookups.Months[i]} {v}"));
+
+    private static double X(int m) => L + Gap / 2 + (m - 1) * (ColW + Gap);
+    private double Y(double v) => H - B - Math.Min(v, max) * (H - T - B) / max;
+
+    private string Column(double x, double v)
+    {
+        var top = Y(v);
+        var r = Math.Min(4, (H - B - top) / 2);
+        var x2 = x + ColW;
+        return $"M{F(x)},{H - B} V{F(top + r)} Q{F(x)},{F(top)} {F(x + r)},{F(top)} H{F(x2 - r)} Q{F(x2)},{F(top)} {F(x2)},{F(top + r)} V{H - B} Z";
+    }
+
+    private static string F(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}

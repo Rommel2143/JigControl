@@ -5,6 +5,7 @@ using JIGControl.Web.Features.Api;
 using JIGControl.Web.Features.Auth;
 using JIGControl.Web.Features.Jigs;
 using JIGControl.Web.Features.Reports;
+using JIGControl.Web.Features.Robots;
 using JIGControl.Web.Features.Stickers;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.FluentUI.AspNetCore.Components;
@@ -19,6 +20,7 @@ builder.Services.AddFluentUIComponents();
 builder.Services.AddSingleton<IDbConnectionFactory, MySqlConnectionFactory>();
 builder.Services.AddSingleton<PhotoStorage>();
 builder.Services.AddFeatureSlices();
+builder.Services.AddHostedService<RobotFileRelocationStartup>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
@@ -53,6 +55,9 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapAuthEndpoints();
 app.MapJigPhotoEndpoints();
+app.MapRobotPhotoEndpoints();
+app.MapJigExportEndpoints();
+app.MapRobotExportEndpoints();
 app.MapReportEndpoints();
 app.MapStickerEndpoints();
 app.MapApiEndpoints();

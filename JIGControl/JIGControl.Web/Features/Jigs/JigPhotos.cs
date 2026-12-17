@@ -77,7 +77,7 @@ public static class JigPhotoEndpoints
         }).RequireAuthorization();
     }
 
-    private static IResult Serve(string? file)
+    internal static IResult Serve(string? file)
     {
         if (file is null || !File.Exists(file)) return Results.NotFound();
         var type = Types.TryGetContentType(file, out var t) ? t : "application/octet-stream";

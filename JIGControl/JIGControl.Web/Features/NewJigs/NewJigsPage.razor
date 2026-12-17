@@ -1,6 +1,7 @@
 @page "/new-jigs"
 @attribute [Authorize(Roles = AppClaims.AdminRole)]
 @using JIGControl.Web.Features.Jigs
+@using JIGControl.Web.Features.Admin
 @inject NewJigDashboardHandler Dashboard
 @inject ListNewJigsHandler ListNew
 
@@ -12,7 +13,8 @@
     <FluentAnchor Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size20.ArrowDownload())" Href="@ExportUrl" Target="_blank">Export selection</FluentAnchor>
 </div>
 
-<h1 class="page-title">New JIGs <span class="muted">· all sections · @year</span></h1>
+<h1 class="page-title">New JIGs <span class="muted">· @year</span></h1>
+<p class="page-intro">JIGs added to the master list. Pick a month in the chart or a section below to see exactly which JIGs were added.</p>
 
 @if (data is null)
 {
@@ -20,22 +22,70 @@
 }
 else
 {
-    <div class="kpi-row">
-        <FluentCard Class="kpi">
-            <div class="kpi-label">Master list on Jan 1, @year</div>
-            <div class="kpi-value">@data.All.StartTotal</div>
-        </FluentCard>
-        <FluentCard Class="kpi">
-            <div class="kpi-label">Added in @year</div>
-            <div class="kpi-value">+@data.All.Added.Sum()</div>
-        </FluentCard>
-        <FluentCard Class="kpi">
-            <div class="kpi-label">Master list at end of @year</div>
-            <div class="kpi-value">@data.All.Totals[11]</div>
-        </FluentCard>
+    var addedYear = data.All.Added.Sum();
+    var topSection = data.Sections.OrderByDescending(s => s.Year.Added.Sum()).FirstOrDefault(s => s.Year.Added.Sum() > 0);
+    <div class="kpi-row reveal">
+        <div class="kpi-card">
+            <span class="kpi-icon icon-purple"><FluentIcon Value="@(new Icons.Regular.Size24.AddCircle())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body">
+                <div class="kpi-label">Added in @year</div>
+                <div class="kpi-value">+@addedYear</div>
+                <div class="kpi-sub">new JIGs this year</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon icon-blue"><FluentIcon Value="@(new Icons.Regular.Size24.Grid())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body">
+                <div class="kpi-label">Master list now</div>
+                <div class="kpi-value">@data.All.Totals[11]</div>
+                <div class="kpi-sub">was @data.All.StartTotal on Jan 1</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon icon-green"><FluentIcon Value="@(new Icons.Regular.Size24.CalendarLtr())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body">
+                <div class="kpi-label">Added in @Lookups.Months[month - 1]</div>
+                <div class="kpi-value">+@data.All.Added[month - 1]</div>
+                <div class="kpi-sub">selected month</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon icon-orange"><FluentIcon Value="@(new Icons.Regular.Size24.Trophy())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body">
+                <div class="kpi-label">Most added</div>
+                <div class="kpi-value kpi-value-text">@(topSection?.Section ?? "–")</div>
+                <div class="kpi-sub">@(topSection is null ? "no JIGs added yet" : $"+{topSection.Year.Added.Sum()} this year")</div>
+            </div>
+        </div>
     </div>
 
-    <h2 class="section-title">Added per section and month <span class="muted">· big number = added, small = total at month end · click a cell</span></h2>
+    <h2 class="section-title"><FluentIcon Value="@(new Icons.Regular.Size20.CalendarLtr())" Color="Color.Custom" CustomColor="currentColor" /> New JIGs per month <span class="muted">· @(selSection ?? "all sections") · click a month</span></h2>
+    <FluentCard Style="height:auto" Class="month-overview reveal">
+        <CountColumnsChart Year="year" Values="Selected.Added.ToList()" Totals="Selected.Totals.ToList()" Selected="month" Prefix="+" Unit="new JIGs"
+                           LastMonth="LastMonth" OnSelect="@(m => SelectAsync(selSection, m))" />
+    </FluentCard>
+
+    <h2 class="section-title"><FluentIcon Value="@(new Icons.Regular.Size20.Grid())" Color="Color.Custom" CustomColor="currentColor" /> By section <span class="muted">· added in @year · click to filter</span></h2>
+    <div class="filter-chips">
+        <button type="button" class="@(selSection is null ? "filter-chip active" : "filter-chip")" @onclick="@(() => SelectAsync(null, month))">
+            All sections <span class="filter-count">+@addedYear</span>
+        </button>
+        @foreach (var s in data.Sections.Where(s => s.Year.Totals[11] > 0).OrderByDescending(s => s.Year.Added.Sum()))
+        {
+            var name = s.Section;
+            <button type="button" class="@(selSection == name ? "filter-chip active" : "filter-chip")" @onclick="@(() => SelectAsync(name, month))">
+                @name <span class="filter-count">+@s.Year.Added.Sum()</span>
+            </button>
+        }
+    </div>
+
+    <button type="button" class="table-toggle" aria-expanded="@(showMatrix ? "true" : "false")" @onclick="@(() => showMatrix = !showMatrix)">
+        <span class="@(showMatrix ? "chevron open" : "chevron")">›</span>
+        @(showMatrix ? "Hide section × month details" : "Show section × month details")
+    </button>
+    @if (showMatrix)
+    {
+    <p class="muted table-note">Big number = JIGs added that month, small = master list size at month end. Click a cell to list them.</p>
     <div class="matrix-wrap">
         <table class="matrix">
             <thead>
@@ -60,10 +110,12 @@ else
             </tfoot>
         </table>
     </div>
+    }
 
     <h2 class="section-title">
-        @(rows?.Count ?? 0) new in @Lookups.Months[month - 1] @year · @(selSection ?? "All sections")
-        <span class="muted">· @PrevMonthName @PrevTotal → @Lookups.Months[month - 1] @Selected.Totals[month - 1]</span>
+        <FluentIcon Value="@(new Icons.Regular.Size20.List())" Color="Color.Custom" CustomColor="currentColor" />
+        @(rows?.Count ?? 0) JIG@((rows?.Count ?? 0) == 1 ? "" : "s") added in @Lookups.Months[month - 1] @year
+        <span class="muted">· @(selSection ?? "all sections") · master list went from @PrevTotal to @Selected.Totals[month - 1]</span>
     </h2>
     @if (rows is null)
     {
@@ -71,7 +123,7 @@ else
     }
     else if (rows.Count == 0)
     {
-        <p class="muted">No JIGs were added here this month.</p>
+        <div class="empty-state"><FluentIcon Value="@(new Icons.Regular.Size24.CheckmarkCircle())" Color="Color.Custom" CustomColor="currentColor" /> No JIGs were added @(selSection is null ? "" : $"in {selSection} ")in @Lookups.Months[month - 1].</div>
     }
     else
     {
@@ -97,6 +149,9 @@ else
     private int month = DateTime.Now.Month;
     private string? selSection; // null = all sections
     private NewJigDashboard? data;
+    private bool showMatrix;
+    /// Last month with data: this month for the current year, December for past years.
+    private int LastMonth => year < DateTime.Now.Year ? 12 : year == DateTime.Now.Year ? DateTime.Now.Month : 0;
     private List<NewJigRow>? rows;
     private readonly PaginationState pager = new() { ItemsPerPage = 15 };
 

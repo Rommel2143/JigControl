@@ -19,7 +19,7 @@
     <FluentAnchor Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size20.ArrowDownload())" Href="@($"/reports/export?kind=summary&year={year}&month={month}")" Target="_blank">Export coverage</FluentAnchor>
 </div>
 
-<h1 class="page-title">Dashboard <span class="muted">· all sections · @Lookups.Months[month - 1] @year inventory</span></h1>
+<h1 class="page-title">Dashboard <span class="muted">· @Lookups.Months[month - 1] @year JIG inventory</span></h1>
 
 @if (data is null || coverage is null)
 {
@@ -27,69 +27,168 @@
 }
 else
 {
-    <div class="hero-row">
+    var missingSections = coverage.Where(c => c.Missing > 0).OrderByDescending(c => c.Missing).ToList();
+    <div class="hero-row reveal">
         <FluentCard Class="hero">
-            <ProgressRing Percentage="all.Percentage" Caption="@($"{all.Scanned} of {all.Total} scanned")" />
+            <ProgressRing Percentage="all.Percentage" Caption="scanned" />
             <div class="hero-text">
-                <div class="kpi-label">@Lookups.Months[month - 1] @year inventory</div>
-                <div class="hero-pace @Pace.Css">
+                <span class="status-badge @Pace.Css">
                     <FluentIcon Value="@Pace.Icon" Color="Color.Custom" CustomColor="currentColor" />
-                    <span>@Pace.Label</span>
-                </div>
-                <div class="muted">@Pace.Detail</div>
-                <div class="hero-stats">
-                    <div><span class="hero-num">@all.Missing</span><span class="muted">missing</span></div>
-                    <div><span class="hero-num">@coverage.Count(c => c.Total > 0 && c.Missing == 0)/@coverage.Count(c => c.Total > 0)</span><span class="muted">sections complete</span></div>
+                    @Pace.Label
+                </span>
+                <div class="hero-headline">@Headline</div>
+                <p class="hero-sentence">
+                    <strong>@all.Scanned</strong> of <strong>@all.Total</strong> JIGs scanned in @Lookups.Months[month - 1].
+                    @if (missingSections.Count > 0)
+                    {
+                        <span> Missing in @string.Join(", ", missingSections.Take(3).Select(c => $"{c.Section} ({c.Missing})"))@(missingSections.Count > 3 ? $" and {missingSections.Count - 3} more" : "").</span>
+                    }
+                </p>
+                <div class="hero-chips">
+                    <span class="chip"><FluentIcon Value="@(new Icons.Regular.Size16.Grid())" Color="Color.Custom" CustomColor="currentColor" /> @coverage.Count(c => c.Total > 0 && c.Missing == 0) of @coverage.Count(c => c.Total > 0) sections done</span>
                     @if (IsCurrentMonth)
                     {
-                        <div><span class="hero-num">@DaysLeft</span><span class="muted">days left</span></div>
+                        <span class="chip"><FluentIcon Value="@(new Icons.Regular.Size16.Clock())" Color="Color.Custom" CustomColor="currentColor" /> @DaysLeft days left</span>
+                    }
+                    @if (all.Missing > 0)
+                    {
+                        <a class="chip chip-link" href="@MissingUrl(null)">See missing JIGs →</a>
                     }
                 </div>
             </div>
         </FluentCard>
         <FluentCard>
-            <h2 class="card-title">Inventory progress <span class="muted">· JIGs scanned so far vs expected · hover a day</span></h2>
+            <h2 class="card-title">Daily progress <span class="muted">· JIGs scanned so far · hover a day</span></h2>
             <BurnUpChart Year="year" Month="month" Days="data.Days" Expected="all.Total" />
         </FluentCard>
     </div>
 
-    <div class="kpi-row">
-        <FluentCard Class="kpi">
-            <div class="kpi-label">JIGs in master list</div>
-            <div class="kpi-spark">
+    <div class="kpi-row reveal">
+        <div class="kpi-card">
+            <span class="kpi-icon icon-blue"><FluentIcon Value="@(new Icons.Regular.Size24.Grid())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body">
+                <div class="kpi-label">Total JIGs</div>
                 <div class="kpi-value">@data.Sections.Sum(s => s.MasterTotal)</div>
-                <Sparkline Values="@data.Year.Select(m => m.MasterTotal).ToList()" AriaLabel="@($"Master list size by month, {year}")" />
+                <div class="kpi-sub">in the master list</div>
             </div>
-            <div class="muted">month-end size, @year</div>
-        </FluentCard>
-        <FluentCard Class="kpi">
-            <div class="kpi-label">Scanned of @all.Total expected · @all.Percentage%</div>
-            <div class="kpi-value">@all.Scanned</div>
-            <div class="bar-track"><div class="bar-fill" style="width:@Pct(all.Percentage)%"></div></div>
-        </FluentCard>
-        <FluentCard Class="kpi kpi-warn kpi-action" @onclick="@(() => Nav.NavigateTo(MissingUrl(null)))">
-            <div class="kpi-label">Missing@(IsCurrentMonth ? $" · {DaysLeft} days left" : "")</div>
-            <div class="kpi-value">@all.Missing</div>
-            <div class="muted">View missing JIGs →</div>
-        </FluentCard>
-        <FluentCard Class="kpi kpi-action" @onclick="@(() => Nav.NavigateTo("/new-jigs"))">
-            <div class="kpi-label">New JIGs this month</div>
-            <div class="kpi-value">+@data.Sections.Sum(s => s.NewThisMonth)</div>
-            <div class="muted">View new JIGs →</div>
-        </FluentCard>
-        <FluentCard Class="kpi">
-            <div class="kpi-label">Scans · @data.Scanners.Count active scanner@(data.Scanners.Count == 1 ? "" : "s")</div>
-            <div class="kpi-value">@data.Days.Sum(d => d.Scans)</div>
-        </FluentCard>
+            <Sparkline Values="@data.Year.Select(m => m.MasterTotal).ToList()" AriaLabel="@($"Master list size by month, {year}")" />
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon icon-green"><FluentIcon Value="@(new Icons.Regular.Size24.CheckmarkCircle())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body">
+                <div class="kpi-label">Scanned this month</div>
+                <div class="kpi-value">@all.Scanned <span class="kpi-of">/ @all.Total</span></div>
+                @if (Prev is { Expected: > 0 } pv && Cur is { } cu)
+                {
+                    @Delta(Math.Round(cu.Percentage - pv.Percentage, 1), " pts", true)
+                }
+                else
+                {
+                    <div class="kpi-sub">@all.Percentage% done</div>
+                }
+            </div>
+        </div>
+        <a class="@(all.Missing > 0 ? "kpi-card kpi-link kpi-alert" : "kpi-card kpi-link")" href="@MissingUrl(null)">
+            <span class="@(all.Missing > 0 ? "kpi-icon icon-red" : "kpi-icon icon-green")"><FluentIcon Value="@MissingIcon" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body">
+                <div class="kpi-label">Still missing</div>
+                <div class="kpi-value">@all.Missing</div>
+                @if (Prev is { } pm && Cur is { } cm)
+                {
+                    @Delta(cm.Missing - pm.Missing, "", false)
+                }
+            </div>
+            <span class="kpi-arrow">→</span>
+        </a>
+        <a class="kpi-card kpi-link" href="/new-jigs">
+            <span class="kpi-icon icon-purple"><FluentIcon Value="@(new Icons.Regular.Size24.AddCircle())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body">
+                <div class="kpi-label">New JIGs added</div>
+                <div class="kpi-value">+@data.Sections.Sum(s => s.NewThisMonth)</div>
+                @if (Prev is { } pn && Cur is { } cn)
+                {
+                    @Delta(cn.Added - pn.Added, "", null)
+                }
+            </div>
+            <span class="kpi-arrow">→</span>
+        </a>
     </div>
 
-    <div class="two-col two-col-wide" style="margin-top:16px">
+    <h2 class="section-title"><FluentIcon Value="@(new Icons.Regular.Size20.Grid())" Color="Color.Custom" CustomColor="currentColor" /> Sections <span class="muted">· @Lookups.Months[month - 1] · click a section to see its missing JIGs</span></h2>
+    <div class="tile-grid reveal">
+        @foreach (var c in coverage.Where(c => c.Total > 0).OrderByDescending(c => c.Missing).ThenBy(c => c.Section))
+        {
+            var a = data.Sections.FirstOrDefault(s => s.Section == c.Section);
+            <a class="@(c.Missing > 0 ? "section-tile tile-alert" : "section-tile")" href="@MissingUrl(c.Section)"
+               title="@($"{c.Section}: {c.Scanned} of {c.Total} scanned, last scan {a?.LastScan?.ToString("MMM d HH:mm") ?? "none"}")">
+                <MiniRing Percentage="c.Percentage" Alert="@(c.Missing > 0)" />
+                <div class="tile-text">
+                    <div class="tile-name">@c.Section</div>
+                    <div class="tile-count">@c.Scanned <span class="muted">of @c.Total</span></div>
+                    @Status(c.Missing)
+                </div>
+            </a>
+        }
+    </div>
+    @if (coverage.Where(c => c.Total == 0).Select(c => c.Section).ToList() is { Count: > 0 } empty)
+    {
+        <p class="muted table-note">No JIGs to scan in @string.Join(", ", empty).</p>
+    }
+
+    <h2 class="section-title"><FluentIcon Value="@(new Icons.Regular.Size20.CalendarLtr())" Color="Color.Custom" CustomColor="currentColor" /> Month by month <span class="muted">· @year · click a month to open it</span></h2>
+    <FluentCard Style="height:auto" Class="month-overview">
+        <h2 class="card-title">Completion rate <span class="muted">· % of expected JIGs scanned each month</span></h2>
+        <MonthColumnsChart Year="year" Months="data.Year" Selected="month" OnSelect="SelectMonthAsync" />
+        <button type="button" class="table-toggle" aria-expanded="@(showMonthTable ? "true" : "false")" @onclick="@(() => showMonthTable = !showMonthTable)">
+            <span class="chevron @(showMonthTable ? "open" : "")">›</span>
+            @(showMonthTable ? "Hide monthly details" : "Show monthly details")
+            <span class="muted">· @data.Year.Count(r => r.Expected > 0) months</span>
+        </button>
+        @if (showMonthTable)
+        {
+        <table class="simple-table month-table">
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th class="num">JIGs scanned</th>
+                    <th class="num">Missing</th>
+                    <th class="num">Completion</th>
+                    <th class="num">New JIGs</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in data.Year.Where(r => r.Expected > 0))
+                {
+                    var m = r.Month;
+                    <tr class="@(m == month ? "row-selected" : "")" @onclick="@(() => SelectMonthAsync(m))">
+                        <td class="name">@Lookups.Months[m - 1]</td>
+                        <td class="num">@r.Scanned <span class="muted">of @r.Expected</span></td>
+                        <td class="num">@Status(r.Missing)</td>
+                        <td class="num pct">@r.Percentage%</td>
+                        <td class="num">@(r.Added > 0 ? $"+{r.Added}" : "–")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        }
+    </FluentCard>
+
+    <h2 class="section-title"><FluentIcon Value="@(new Icons.Regular.Size20.DataPie())" Color="Color.Custom" CustomColor="currentColor" /> Breakdown <span class="muted">· master list now and who is scanning</span></h2>
+    <div class="three-col reveal">
         <FluentCard>
-            <h2 class="card-title">Coverage by month <span class="muted">· @year · click a month to open it</span></h2>
-            <MonthColumnsChart Year="year" Months="data.Year" Selected="month" OnSelect="SelectMonthAsync" />
+            <h2 class="card-title">JIGs by section <span class="muted">· master list now · @data.Sections.Count(s => s.MasterTotal > 0) sections</span></h2>
+            <DonutChart Items="SectionSlices" Center="JIGs" Empty="No JIGs." SlotOf="SectionSlot" />
+            @if (SmallSections.Count > 0)
+            {
+                <p class="muted donut-note">Other: @string.Join(" · ", SmallSections.Select(s => $"{s.Section} {s.MasterTotal}"))</p>
+            }
         </FluentCard>
         <FluentCard>
-            <h2 class="card-title">Top scanners <span class="muted">· @Lookups.Months[month - 1]</span></h2>
+            <h2 class="card-title">Master list by JIG status <span class="muted">· now</span></h2>
+            <DonutChart Items="data.JigStatuses" Center="JIGs" Empty="No JIGs." />
+        </FluentCard>
+        <FluentCard Class="span-2">
+            <h2 class="card-title">Top scanners <span class="muted">· employees with the most scans · @Lookups.Months[month - 1]</span></h2>
             @if (data.Scanners.Count == 0)
             {
                 <p class="muted">No scans this month.</p>
@@ -99,77 +198,28 @@ else
                 var top = data.Scanners.Take(7).ToList();
                 var others = data.Scanners.Skip(7).Sum(s => s.Scans);
                 var maxScans = data.Scanners.Max(s => s.Scans);
+                var totalScans = Math.Max(1, data.Scanners.Sum(s => s.Scans));
                 <div class="rank-list">
                     @foreach (var s in top)
                     {
                         <div class="rank-row" title="@($"{s.User}: {s.Scans} scans, last {s.LastScan:MMM d HH:mm}")">
-                            <span class="rank-label">@s.User</span>
+                            <span class="rank-label"><span class="avatar" aria-hidden="true"><FluentIcon Value="@(new Icons.Regular.Size16.Person())" Color="Color.Custom" CustomColor="currentColor" /></span><span class="rank-name">@s.User</span></span>
                             <div class="rank-track"><div class="rank-fill" style="width:@Pct(s.Scans * 100.0 / maxScans)%"></div></div>
                             <span class="rank-value">@s.Scans</span>
+                            <span class="rank-share">@Math.Round(s.Scans * 100.0 / totalScans)%</span>
                         </div>
                     }
                     @if (others > 0)
                     {
                         <div class="rank-row muted">
-                            <span class="rank-label">@(data.Scanners.Count - 7) others</span>
+                            <span class="rank-label"><span class="avatar" aria-hidden="true"><FluentIcon Value="@(new Icons.Regular.Size16.People())" Color="Color.Custom" CustomColor="currentColor" /></span><span class="rank-name">@(data.Scanners.Count - 7) others</span></span>
                             <div class="rank-track"></div>
                             <span class="rank-value">@others</span>
+                            <span class="rank-share">@Math.Round(others * 100.0 / totalScans)%</span>
                         </div>
                     }
                 </div>
             }
-        </FluentCard>
-    </div>
-
-    <h2 class="section-title">Sections <span class="muted">· click a row for its missing JIGs</span></h2>
-    <div class="matrix-wrap">
-        <table class="matrix section-table">
-            <thead>
-                <tr>
-                    <th class="matrix-section">Section</th><th>Master list</th><th>New</th><th>Expected</th><th>Scanned</th><th>Missing</th>
-                    <th style="width:28%">Coverage</th><th>Last scan</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var c in coverage)
-                {
-                    var a = data.Sections.FirstOrDefault(s => s.Section == c.Section);
-                    var name = c.Section;
-                    <tr class="pick-row" @onclick="@(() => Nav.NavigateTo(MissingUrl(name)))">
-                        <th class="matrix-section">@name</th>
-                        <td>@(a?.MasterTotal ?? 0)</td>
-                        <td>@(a?.NewThisMonth > 0 ? $"+{a.NewThisMonth}" : "–")</td>
-                        <td>@c.Total</td>
-                        <td>@c.Scanned</td>
-                        <td class="@(c.Missing > 0 ? "warn-text" : "")">@c.Missing</td>
-                        <td>@Bar(c.Percentage)</td>
-                        <td class="muted">@(a?.LastScan?.ToString("MMM d HH:mm") ?? "no scans")</td>
-                    </tr>
-                }
-            </tbody>
-            <tfoot>
-                <tr class="pick-row matrix-total" @onclick="@(() => Nav.NavigateTo(MissingUrl(null)))">
-                    <th class="matrix-section">All sections</th>
-                    <td>@data.Sections.Sum(s => s.MasterTotal)</td>
-                    <td>+@data.Sections.Sum(s => s.NewThisMonth)</td>
-                    <td>@all.Total</td>
-                    <td>@all.Scanned</td>
-                    <td class="@(all.Missing > 0 ? "warn-text" : "")">@all.Missing</td>
-                    <td>@Bar(all.Percentage)</td>
-                    <td class="muted">@(data.Sections.Max(s => s.LastScan)?.ToString("MMM d HH:mm") ?? "no scans")</td>
-                </tr>
-            </tfoot>
-        </table>
-    </div>
-
-    <div class="two-col" style="margin-top:16px">
-        <FluentCard>
-            <h2 class="card-title">Scan results by status <span class="muted">· @Lookups.Months[month - 1]</span></h2>
-            <DonutChart Items="data.ScanStatuses" Center="scans" Empty="No scans this month." />
-        </FluentCard>
-        <FluentCard>
-            <h2 class="card-title">Master list by JIG status <span class="muted">· now</span></h2>
-            <DonutChart Items="data.JigStatuses" Center="JIGs" Empty="No JIGs." />
         </FluentCard>
     </div>
 }
@@ -181,12 +231,62 @@ else
     private AdminActivity? data;
     private List<SectionMissing>? coverage;
     private SectionMissing all = new("", 0, 0);
+    private bool showMonthTable; // monthly details start collapsed; the chart carries the summary
+
+    private string Headline => all.Total == 0 ? "No JIGs to scan"
+        : all.Missing == 0 ? "All JIGs scanned"
+        : $"{all.Missing} JIG{(all.Missing == 1 ? "" : "s")} still missing";
+
+    private Icon MissingIcon => all.Missing > 0 ? new Icons.Regular.Size24.Warning() : new Icons.Regular.Size24.CheckmarkCircle();
 
     private bool IsCurrentMonth => year == DateTime.Now.Year && month == DateTime.Now.Month;
     private int DaysLeft => DateTime.DaysInMonth(year, month) - DateTime.Now.Day;
     private string MissingUrl(string? section) => $"/missing?year={year}&month={month}&section={Uri.EscapeDataString(section ?? "")}";
 
     protected override Task OnInitializedAsync() => LoadAsync();
+
+    /// Section share of the master list: the 7 largest sections get palette slots 1-7 (largest first), the rest
+    /// fold into one gray "Other" slice (listed by name under the chart) so no color is reused or invented.
+    private const int SectionColors = 7;
+    private List<SectionActivity> SectionsBySize =>
+        data?.Sections.Where(s => s.MasterTotal > 0).OrderByDescending(s => s.MasterTotal).ToList() ?? [];
+    private List<SectionActivity> SmallSections => SectionsBySize.Count > SectionColors + 1 ? SectionsBySize.Skip(SectionColors).ToList() : [];
+    private List<LabelCount> SectionSlices
+    {
+        get
+        {
+            var big = SmallSections.Count > 0 ? SectionsBySize.Take(SectionColors) : SectionsBySize;
+            var slices = big.Select(s => new LabelCount(s.Section, s.MasterTotal)).ToList();
+            if (SmallSections.Count > 0)
+                slices.Add(new LabelCount($"Other ({SmallSections.Count} sections)", SmallSections.Sum(s => s.MasterTotal)));
+            return slices;
+        }
+    }
+    private string SectionSlot(string label)
+    {
+        var i = SectionsBySize.FindIndex(s => s.Section == label);
+        return i >= 0 && i < SectionColors + (SmallSections.Count > 0 ? 0 : 1) ? $"s{i + 1}" : "s-other";
+    }
+
+    private MonthTrend? Cur => data?.Year.FirstOrDefault(m => m.Month == month);
+    private MonthTrend? Prev => month > 1 ? data?.Year.FirstOrDefault(m => m.Month == month - 1) : null;
+    private string PrevName => Lookups.Months[(month + 10) % 12][..3];
+
+    /// Missing count as a quick-scan status: green "All scanned" or the red number.
+    private static RenderFragment Status(int missing) => __builder =>
+    {
+        if (missing == 0) { <span class="pill pill-good">✓ All scanned</span> }
+        else { <span class="pill pill-bad">@missing missing</span> }
+    };
+
+    /// Change vs the previous month. upIsGood: true/false colors the arrow good/bad; null keeps it neutral.
+    private RenderFragment Delta(double diff, string unit, bool? upIsGood) => __builder =>
+    {
+        var css = diff == 0 || upIsGood is null ? "delta" : (diff > 0) == upIsGood ? "delta delta-good" : "delta delta-bad";
+        <div class="@css">
+            @(diff > 0 ? "▲" : diff < 0 ? "▼" : "■") @(diff == 0 ? "no change" : $"{Math.Abs(diff)}{unit}") <span class="muted">vs @PrevName</span>
+        </div>
+    };
 
     private async Task LoadAsync()
     {

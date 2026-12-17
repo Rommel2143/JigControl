@@ -9,9 +9,10 @@ public sealed record DayActivity(DateTime Day, int Scans);
 public sealed record LabelCount(string Label, int Count);
 
 /// One month of the year trend. Expected/Scanned use the shared rule (JIG existed by the 1st);
-/// MasterTotal is the master list size at the end of the month.
-public sealed record MonthTrend(int Month, int Expected, int Scanned, int MasterTotal)
+/// MasterTotal is the master list size at the end of the month; Added is how many JIGs joined it during the month.
+public sealed record MonthTrend(int Month, int Expected, int Scanned, int MasterTotal, int Added)
 {
+    public int Missing => Math.Max(0, Expected - Scanned);
     public double Percentage => Expected == 0 ? 0 : Math.Round(Scanned * 100.0 / Expected, 1);
 }
 
@@ -22,7 +23,6 @@ public sealed record AdminActivity(
     List<ScannerActivity> Scanners,
     List<DayActivity> Days,
     List<LabelCount> JigStatuses,
-    List<LabelCount> ScanStatuses,
     List<MonthTrend> Year);
 
 public sealed class AdminDashboardHandler(IDbConnectionFactory db)
@@ -47,6 +47,7 @@ public sealed class AdminDashboardHandler(IDbConnectionFactory db)
         var scanners = await con.QueryAsync<(string User, long Scans, DateTime LastScan)>("""
             SELECT CONCAT(ju.firstname, ' ', ju.lastname) AS user, COUNT(*) AS scans, MAX(ji.timestamp) AS last_scan
             FROM jig_inventory ji
+            JOIN jig_masterlist jm ON jm.jig_id = ji.jig_id
             JOIN jig_users ju ON ju.user_id = ji.user_id
             WHERE ji.scan_month = @month AND ji.scan_year = @year
             GROUP BY ji.user_id, ju.firstname, ju.lastname
@@ -54,21 +55,16 @@ public sealed class AdminDashboardHandler(IDbConnectionFactory db)
             """, p);
 
         var days = await con.QueryAsync<(DateTime Day, long Scans)>("""
-            SELECT DATE(timestamp) AS day, COUNT(*) AS scans
-            FROM jig_inventory
-            WHERE scan_month = @month AND scan_year = @year
-            GROUP BY DATE(timestamp)
+            SELECT DATE(ji.timestamp) AS day, COUNT(*) AS scans
+            FROM jig_inventory ji
+            JOIN jig_masterlist jm ON jm.jig_id = ji.jig_id
+            WHERE ji.scan_month = @month AND ji.scan_year = @year
+            GROUP BY DATE(ji.timestamp)
             ORDER BY day
             """, p);
 
         var jigStatuses = await con.QueryAsync<(string? Label, long Count)>(
             "SELECT status AS label, COUNT(*) AS count FROM jig_masterlist GROUP BY status ORDER BY count DESC");
-
-        var scanStatuses = await con.QueryAsync<(string? Label, long Count)>("""
-            SELECT inventory_status AS label, COUNT(*) AS count FROM jig_inventory
-            WHERE scan_month = @month AND scan_year = @year
-            GROUP BY inventory_status ORDER BY count DESC
-            """, p);
 
         // Year trend: JIGs added per day (for expected and master totals) and scans per month.
         var added = (await con.QueryAsync<(DateTime Day, long Count)>("""
@@ -90,18 +86,23 @@ public sealed class AdminDashboardHandler(IDbConnectionFactory db)
             return new MonthTrend(m,
                 (int)added.Where(a => a.Day <= first).Sum(a => a.Count),
                 scannedByMonth.GetValueOrDefault(m),
-                (int)added.Where(a => a.Day < first.AddMonths(1)).Sum(a => a.Count));
+                (int)added.Where(a => a.Day < first.AddMonths(1)).Sum(a => a.Count),
+                (int)added.Where(a => a.Day >= first && a.Day < first.AddMonths(1)).Sum(a => a.Count));
         }).ToList();
 
+        // Fold spelling variants ("INUSE", "in use") onto the standard statuses so each keeps its chart color.
+        static string Canonical(string? label) =>
+            string.IsNullOrWhiteSpace(label) ? "No status" : Lookups.CanonicalStatus(label) ?? "Unrecognized";
         static List<LabelCount> Labels(IEnumerable<(string? Label, long Count)> rows) =>
-            rows.Select(r => new LabelCount(string.IsNullOrWhiteSpace(r.Label) ? "No status" : r.Label, (int)r.Count)).ToList();
+            rows.GroupBy(r => Canonical(r.Label))
+                .Select(g => new LabelCount(g.Key, (int)g.Sum(r => r.Count)))
+                .OrderByDescending(l => l.Count).ToList();
 
         return new AdminActivity(
             sections.Select(s => new SectionActivity(s.Section ?? "", (int)s.MasterTotal, (int)s.NewThisMonth, s.LastScan)).ToList(),
             scanners.Select(s => new ScannerActivity(s.User, (int)s.Scans, s.LastScan)).ToList(),
             days.Select(d => new DayActivity(d.Day, (int)d.Scans)).ToList(),
             Labels(jigStatuses),
-            Labels(scanStatuses),
             trend);
     }
 }

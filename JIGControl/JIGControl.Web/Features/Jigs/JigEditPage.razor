@@ -13,6 +13,7 @@
 @inject RequestStickerHandler RequestSticker
 @inject ListStickerRequestsHandler ListStickers
 @using JIGControl.Web.Features.Stickers
+@using JIGControl.Web.Features.Robots
 @inject NavigationManager Nav
 @inject IToastService Toast
 @inject IDialogService Dialogs
@@ -54,7 +55,13 @@ else
                 @if (!IsNew)
                 {
                     <FluentSelect TOption="string" Label="Status" Items="Lookups.JigStatuses" @bind-Value="jig.Status" Style="width:100%" />
-                    <div class="muted">QR code: <code>TRCJIG|@jig.JigId</code></div>
+                    <div class="muted">
+                        QR code: <code>TRCJIG|@jig.JigId</code>
+                        @if (isAdmin)
+                        {
+                            <a href="@($"/stickers/print?jigs={jig.JigId}")" target="_blank" style="margin-left:8px">🖨 Print sticker</a>
+                        }
+                    </div>
                     <div class="sticker-box">
                         @if (openSticker is not null)
                         {

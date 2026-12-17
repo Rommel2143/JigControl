@@ -1,6 +1,7 @@
 @page "/missing"
 @attribute [Authorize]
 @using JIGControl.Web.Features.Jigs
+@using JIGControl.Web.Features.Admin
 @inject MissingJigsHandler ListMissing
 @inject MissingBySectionHandler BySection
 
@@ -15,7 +16,8 @@
     <FluentAnchor Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size20.ArrowDownload())" Href="@ExportUrl" Target="_blank">Export</FluentAnchor>
 </div>
 
-<h1 class="page-title">Missing JIGs <span class="muted">· not scanned in @Lookups.Months[month - 1] @year</span></h1>
+<h1 class="page-title">Missing JIGs <span class="muted">· @Lookups.Months[month - 1] @year</span></h1>
+<p class="page-intro">JIGs that should be scanned this month but have not been found yet. Pick a section to narrow the list, then open a JIG to see its details.</p>
 
 @if (sections is null)
 {
@@ -23,68 +25,69 @@
 }
 else
 {
-    <div class="kpi-row">
-        <FluentCard Class="kpi">
-            <div class="kpi-label">Expected this inventory · all sections</div>
-            <div class="kpi-value">@sections.Sum(s => s.Total)</div>
-        </FluentCard>
-        <FluentCard Class="kpi">
-            <div class="kpi-label">Scanned</div>
-            <div class="kpi-value">@sections.Sum(s => s.Scanned)</div>
-        </FluentCard>
-        <FluentCard Class="kpi kpi-warn">
-            <div class="kpi-label">Missing</div>
-            <div class="kpi-value">@sections.Sum(s => s.Missing)</div>
-        </FluentCard>
+    var all = new SectionMissing("", sections.Sum(s => s.Total), sections.Sum(s => s.Missing));
+    <div class="kpi-row reveal">
+        <div class="@(all.Missing > 0 ? "kpi-card kpi-alert" : "kpi-card")">
+            <span class="@(all.Missing > 0 ? "kpi-icon icon-red" : "kpi-icon icon-green")"><FluentIcon Value="@(all.Missing > 0 ? (Icon)new Icons.Regular.Size24.Warning() : new Icons.Regular.Size24.CheckmarkCircle())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body">
+                <div class="kpi-label">Still missing</div>
+                <div class="kpi-value">@all.Missing</div>
+                <div class="kpi-sub">@(all.Missing == 0 ? "everything was found" : "not scanned yet")</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-icon icon-green"><FluentIcon Value="@(new Icons.Regular.Size24.CheckmarkCircle())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body">
+                <div class="kpi-label">Scanned</div>
+                <div class="kpi-value">@all.Scanned <span class="kpi-of">/ @all.Total</span></div>
+                <div class="kpi-sub">@all.Percentage% done</div>
+            </div>
+        </div>
         @if (IsCurrentMonth)
         {
-            <FluentCard Class="kpi">
-                <div class="kpi-label">Inventory still open</div>
-                <div class="kpi-value" style="font-size:20px">@DaysLeft day@(DaysLeft == 1 ? "" : "s") left</div>
-            </FluentCard>
+            <div class="kpi-card">
+                <span class="kpi-icon icon-blue"><FluentIcon Value="@(new Icons.Regular.Size24.Clock())" Color="Color.Custom" CustomColor="currentColor" /></span>
+                <div class="kpi-body">
+                    <div class="kpi-label">Time left</div>
+                    <div class="kpi-value">@DaysLeft <span class="kpi-of">day@(DaysLeft == 1 ? "" : "s")</span></div>
+                    <div class="kpi-sub">until @(new DateTime(year, month, DateTime.DaysInMonth(year, month)).ToString("MMM d"))</div>
+                </div>
+            </div>
         }
     </div>
 
-    <h2 class="section-title">By section <span class="muted">· click a row</span></h2>
-    <div class="matrix-wrap">
-        <table class="matrix section-table">
-            <thead>
-                <tr><th class="matrix-section">Section</th><th>Expected</th><th>Scanned</th><th>Missing</th><th style="width:40%">Coverage</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var s in sections)
-                {
-                    var name = s.Section;
-                    <tr class="@($"pick-row{(selSection == name ? " matrix-active" : "")}")" @onclick="@(() => SelectAsync(name))">
-                        <th class="matrix-section">@name</th>
-                        <td>@s.Total</td>
-                        <td>@s.Scanned</td>
-                        <td class="@(s.Missing > 0 ? "warn-text" : "")">@s.Missing</td>
-                        <td>@Bar(s.Percentage)</td>
-                    </tr>
-                }
-            </tbody>
-            <tfoot>
-                @{ var all = new SectionMissing("", sections.Sum(s => s.Total), sections.Sum(s => s.Missing)); }
-                <tr class="@($"pick-row matrix-total{(selSection is null ? " matrix-active" : "")}")" @onclick="@(() => SelectAsync(null))">
-                    <th class="matrix-section">All sections</th>
-                    <td>@all.Total</td>
-                    <td>@all.Scanned</td>
-                    <td class="@(all.Missing > 0 ? "warn-text" : "")">@all.Missing</td>
-                    <td>@Bar(all.Percentage)</td>
-                </tr>
-            </tfoot>
-        </table>
+    <h2 class="section-title"><FluentIcon Value="@(new Icons.Regular.Size20.Grid())" Color="Color.Custom" CustomColor="currentColor" /> Sections <span class="muted">· click a section to filter the list</span></h2>
+    <div class="tile-grid reveal">
+        <button type="button" class="@TileCss(null, all.Missing)" @onclick="@(() => SelectAsync(null))">
+            <MiniRing Percentage="all.Percentage" Alert="@(all.Missing > 0)" />
+            <div class="tile-text">
+                <div class="tile-name">All sections</div>
+                <div class="tile-count">@all.Scanned <span class="muted">of @all.Total</span></div>
+                @Status(all.Missing)
+            </div>
+        </button>
+        @foreach (var s in sections.Where(s => s.Total > 0).OrderByDescending(s => s.Missing).ThenBy(s => s.Section))
+        {
+            var name = s.Section;
+            <button type="button" class="@TileCss(name, s.Missing)" @onclick="@(() => SelectAsync(name))">
+                <MiniRing Percentage="s.Percentage" Alert="@(s.Missing > 0)" />
+                <div class="tile-text">
+                    <div class="tile-name">@name</div>
+                    <div class="tile-count">@s.Scanned <span class="muted">of @s.Total</span></div>
+                    @Status(s.Missing)
+                </div>
+            </button>
+        }
     </div>
 
-    <h2 class="section-title">@(Filtered?.Count() ?? 0) missing · @(selSection ?? "All sections")</h2>
+    <h2 class="section-title"><FluentIcon Value="@(new Icons.Regular.Size20.List())" Color="Color.Custom" CustomColor="currentColor" /> @(Filtered?.Count() ?? 0) missing JIG@((Filtered?.Count() ?? 0) == 1 ? "" : "s") <span class="muted">· @(selSection ?? "all sections")@(search.Length > 0 ? $" · matching \"{search}\"" : "")</span></h2>
     @if (rows is null)
     {
         <FluentProgressRing />
     }
     else if (rows.Count == 0)
     {
-        <p class="muted">Every expected JIG here was scanned this month.</p>
+        <div class="empty-state"><FluentIcon Value="@(new Icons.Regular.Size24.CheckmarkCircle())" Color="Color.Custom" CustomColor="currentColor" /> Nothing missing here: every expected JIG was scanned this month.</div>
     }
     else
     {
@@ -166,6 +169,15 @@ else
     }
 
     private Task ResetPageAsync() => pager.SetCurrentPageIndexAsync(0);
+
+    private string TileCss(string? section, int missing) =>
+        "section-tile" + (missing > 0 ? " tile-alert" : "") + (selSection == section ? " tile-selected" : "");
+
+    private static RenderFragment Status(int missing) => __builder =>
+    {
+        if (missing == 0) { <span class="pill pill-good">✓ All scanned</span> }
+        else { <span class="pill pill-bad">@missing missing</span> }
+    };
 
     private static RenderFragment Bar(double pct) => __builder =>
     {

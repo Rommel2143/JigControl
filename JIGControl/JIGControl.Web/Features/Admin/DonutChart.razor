@@ -39,6 +39,8 @@ else
     [Parameter, EditorRequired] public List<LabelCount> Items { get; set; } = [];
     [Parameter] public string Center { get; set; } = "total";
     [Parameter] public string Empty { get; set; } = "No data.";
+    /// Optional color slot per label (e.g. sections); when set, items keep the order they are given in.
+    [Parameter] public Func<string, string>? SlotOf { get; set; }
 
     private const double R = 62, Gap = 2;
     private static double Circumference => 2 * Math.PI * R;
@@ -56,11 +58,11 @@ else
         segments = [];
         var start = 0.0;
         // Fixed status order (not by size) so a status keeps its place and color.
-        foreach (var i in Items.OrderBy(i => Order(i.Label)))
+        foreach (var i in SlotOf is null ? Items.OrderBy(i => Order(i.Label)) : Items.AsEnumerable())
         {
             var len = total == 0 ? 0 : i.Count * Circumference / total;
             var gap = Items.Count > 1 ? Gap : 0;
-            segments.Add(new Segment(i.Label, i.Count, Math.Round(i.Count * 100.0 / Math.Max(1, total), 1), Slot(i.Label), start, Math.Max(0, len - gap)));
+            segments.Add(new Segment(i.Label, i.Count, Math.Round(i.Count * 100.0 / Math.Max(1, total), 1), (SlotOf ?? Slot)(i.Label), start, Math.Max(0, len - gap)));
             start += len;
         }
     }

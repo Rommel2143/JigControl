@@ -14,6 +14,7 @@
 </div>
 
 <h1 class="page-title">Scan coverage by section <span class="muted">· @Lookups.Months[month - 1] @year</span></h1>
+<p class="page-intro">How much of each section was scanned this month. Use Export to Excel at the top to download the report.</p>
 
 @if (rows is null)
 {
@@ -21,26 +22,38 @@
 }
 else
 {
-    <FluentCard>
-        @foreach (var r in rows)
-        {
-            <div class="bar-row">
-                <span class="bar-label">@r.Section</span>
-                <div class="bar-track" title="@($"{r.Scanned} of {r.TotalJig} scanned")">
-                    <div class="bar-fill" style="width:@(r.Percentage.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
-                </div>
-                <span class="bar-value">@r.Percentage%</span>
-            </div>
-        }
-    </FluentCard>
-
-    <FluentDataGrid Items="rows.AsQueryable()" ShowHover="true" Style="margin-top:16px">
-        <PropertyColumn Property="@(r => r.Section)" Sortable="true" />
-        <PropertyColumn Property="@(r => r.TotalJig)" Title="Total" Sortable="true" Align="Align.End" />
-        <PropertyColumn Property="@(r => r.Scanned)" Sortable="true" Align="Align.End" />
-        <PropertyColumn Property="@(r => r.TotalMissing)" Title="Missing" Sortable="true" Align="Align.End" />
-        <PropertyColumn Property="@(r => r.Percentage)" Title="% scanned" Sortable="true" Align="Align.End" />
-    </FluentDataGrid>
+    <div class="table-card reveal">
+        <table class="simple-table">
+            <thead>
+                <tr>
+                    <th>Section</th>
+                    <th class="num">JIGs scanned</th>
+                    <th class="num">Missing</th>
+                    <th class="bar-col">Completion</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in rows.OrderByDescending(r => r.TotalMissing).ThenBy(r => r.Section))
+                {
+                    <tr class="no-pick">
+                        <td class="name">@r.Section</td>
+                        <td class="num">@r.Scanned <span class="muted">of @r.TotalJig</span></td>
+                        <td class="num">
+                            @if (r.TotalJig == 0) { <span class="muted">no JIGs</span> }
+                            else if (r.TotalMissing == 0) { <span class="pill pill-good">✓ All scanned</span> }
+                            else { <span class="pill pill-bad">@r.TotalMissing missing</span> }
+                        </td>
+                        <td class="bar-col">
+                            <div class="bar-inline">
+                                <div class="bar-track"><div class="bar-fill" style="width:@(Math.Min(100, r.Percentage).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+                                <span class="bar-value">@r.Percentage%</span>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 }
 
 @code {

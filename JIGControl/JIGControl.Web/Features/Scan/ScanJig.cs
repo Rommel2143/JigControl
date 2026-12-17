@@ -17,12 +17,27 @@ public sealed class ScanJigHandler(IDbConnectionFactory db)
         var parts = qrCode.Split('|');
         if (parts.Length != 2 || !qrCode.Contains("TRCJIG") || !int.TryParse(parts[1], out var jigId))
             return new(false, "Invalid JIG QR code format.");
+        if (Lookups.CanonicalStatus(status) is not { } canonical)
+            return new(false, $"Choose a status: {string.Join(", ", Lookups.JigStatuses)}.");
+        status = canonical;
 
         using var con = await db.OpenAsync(ct);
         var jig = await con.QuerySingleOrDefaultAsync<(string ControlNo, string Section)?>(
             "SELECT control_no, section FROM jig_masterlist WHERE jig_id = @jigId", new { jigId });
         if (jig is null)
-            return new(false, "This JIG QR code does not exist in the master list.");
+        {
+            // Old sticker of an item moved to Robot Attachments: not part of the JIG inventory.
+            string? robot = null;
+            try
+            {
+                robot = await con.QuerySingleOrDefaultAsync<string?>(
+                    "SELECT control_no FROM robot_masterlist WHERE former_jig_id = @jigId", new { jigId });
+            }
+            catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.NoSuchTable) { }
+            return robot is null
+                ? new(false, "This JIG QR code does not exist in the master list.")
+                : new(false, $"{robot} is a Robot Attachment, not a JIG. It is not part of the JIG inventory. Not scanned.");
+        }
         var (controlNo, section) = jig.Value;
         if (requiredSection is not null && !string.Equals(section, requiredSection, StringComparison.OrdinalIgnoreCase))
             return new(false, $"{controlNo} belongs to {section}, not {requiredSection}. Not scanned.");

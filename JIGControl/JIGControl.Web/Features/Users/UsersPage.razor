@@ -3,51 +3,199 @@
 @inject ListUsersHandler ListUsers
 @inject AddUserHandler AddUser
 @inject ResetPasswordHandler ResetPassword
+@inject SetAdminHandler SetAdmin
 @inject IToastService Toast
 @inject IDialogService Dialogs
 
 <PageTitle>Users</PageTitle>
 
-<h1 class="page-title">Users</h1>
+<div class="ribbon">
+    <FluentButton Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size20.PersonAdd())" OnClick="@(() => showAdd = !showAdd)">@(showAdd ? "Close" : "Add user")</FluentButton>
+    <FluentDivider Orientation="Orientation.Vertical" Style="height:24px" />
+    <FluentSearch @bind-Value="search" Immediate="true" Placeholder="Search name or username" Style="width:280px" />
+</div>
 
-<div class="two-col">
-    <div>
-        @if (users is null)
-        {
-            <FluentProgressRing />
-        }
-        else
-        {
-            <FluentDataGrid Items="users.AsQueryable()" ShowHover="true">
-                <PropertyColumn Property="@(u => u.Username)" Sortable="true" />
-                <PropertyColumn Property="@(u => u.Firstname)" Title="First name" Sortable="true" />
-                <PropertyColumn Property="@(u => u.Lastname)" Title="Last name" Sortable="true" />
-                <TemplateColumn Title="Role">@(context.Admin ? "Admin" : "User")</TemplateColumn>
-                <TemplateColumn Title="" Align="Align.End">
-                    <FluentButton Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size16.Key())"
-                                  OnClick="@(() => ResetAsync(context))">Reset password</FluentButton>
-                </TemplateColumn>
-            </FluentDataGrid>
-        }
+<h1 class="page-title">Users</h1>
+<p class="page-intro">People who can sign in to JIG Control and the scanner. Admins also get the admin-only pages, such as Users, New JIGs and Move items. A role change takes effect the next time that person signs in.</p>
+
+@if (showAdd)
+{
+    <div class="add-user-card reveal">
+        <h2 class="card-title"><FluentIcon Value="@(new Icons.Regular.Size20.PersonAdd())" Color="Color.Custom" CustomColor="currentColor" /> Add a user</h2>
+        <div class="add-user-grid">
+            <div><FluentTextField @bind-Value="nu.Username" Label="Username" Required="true" Placeholder="Employee number" /></div>
+            <div><FluentTextField @bind-Value="nu.Password" Label="Password" TextFieldType="TextFieldType.Password" Required="true" Minlength="Passwords.MinLength" Placeholder="@Passwords.Hint" /></div>
+            <div><FluentTextField @bind-Value="nu.Firstname" Label="First name" /></div>
+            <div><FluentTextField @bind-Value="nu.Lastname" Label="Last name" /></div>
+        </div>
+        <div class="add-user-actions">
+            <FluentButton Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size16.Checkmark())" OnClick="AddAsync">Add user</FluentButton>
+            <FluentButton Appearance="Appearance.Stealth" OnClick="@(() => { showAdd = false; nu = new(); })">Cancel</FluentButton>
+            <span class="muted">New users get the User role.</span>
+        </div>
+    </div>
+}
+
+@if (users is null)
+{
+    <FluentProgressRing />
+}
+else
+{
+    var admins = users.Count(u => u.Admin);
+    <div class="kpi-row reveal">
+        <button type="button" class="@(role == "all" ? "kpi-card kpi-link kpi-picked" : "kpi-card kpi-link")" @onclick="@(() => role = "all")">
+            <span class="kpi-icon icon-blue"><FluentIcon Value="@(new Icons.Regular.Size24.People())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body"><div class="kpi-label">All users</div><div class="kpi-value">@users.Count</div><div class="kpi-sub">can sign in</div></div>
+        </button>
+        <button type="button" class="@(role == "admin" ? "kpi-card kpi-link kpi-picked" : "kpi-card kpi-link")" @onclick="@(() => role = "admin")">
+            <span class="kpi-icon icon-purple"><FluentIcon Value="@(new Icons.Regular.Size24.PersonStar())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body"><div class="kpi-label">Admins</div><div class="kpi-value">@admins</div><div class="kpi-sub">admin role</div></div>
+        </button>
+        <button type="button" class="@(role == "user" ? "kpi-card kpi-link kpi-picked" : "kpi-card kpi-link")" @onclick="@(() => role = "user")">
+            <span class="kpi-icon icon-green"><FluentIcon Value="@(new Icons.Regular.Size24.Person())" Color="Color.Custom" CustomColor="currentColor" /></span>
+            <div class="kpi-body"><div class="kpi-label">Users</div><div class="kpi-value">@(users.Count - admins)</div><div class="kpi-sub">standard role</div></div>
+        </button>
     </div>
 
-    <FluentCard>
-        <h2 class="card-title">Add user</h2>
-        <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
-            <FluentTextField @bind-Value="nu.Username" Label="Username" Required="true" Style="width:100%" />
-            <FluentTextField @bind-Value="nu.Password" Label="Password" TextFieldType="TextFieldType.Password" Required="true" Style="width:100%" />
-            <FluentTextField @bind-Value="nu.Firstname" Label="First name" Style="width:100%" />
-            <FluentTextField @bind-Value="nu.Lastname" Label="Last name" Style="width:100%" />
-            <FluentButton Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size20.PersonAdd())" OnClick="AddAsync">Add user</FluentButton>
-        </FluentStack>
-    </FluentCard>
-</div>
+    <h2 class="section-title"><FluentIcon Value="@(new Icons.Regular.Size20.People())" Color="Color.Custom" CustomColor="currentColor" /> @Shown.Count @(role == "admin" ? "admin" : "user")@(Shown.Count == 1 ? "" : "s") <span class="muted">@(search.Length > 0 ? $"· matching \"{search}\"" : "· click a card above to filter by role")</span></h2>
+    @if (Shown.Count == 0)
+    {
+        <div class="empty-state"><FluentIcon Value="@(new Icons.Regular.Size24.Search())" Color="Color.Custom" CustomColor="currentColor" /> Nobody matches.</div>
+    }
+    else
+    {
+        @if (openMenu is not null)
+        {
+            <div class="row-menu-backdrop" @onclick="@(() => openMenu = null)"></div>
+        }
+        <div class="table-card users-card" @onkeydown="@(e => { if (e.Key == "Escape") openMenu = null; })">
+            <table class="simple-table users-table">
+                <thead>
+                    <tr><th>Name</th><th>Username</th><th>Role</th><th class="num"></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Shown)
+                    {
+                        <tr class="no-pick">
+                            <td>
+                                <span class="user-cell">
+                                    <span class="@(u.Admin ? "user-avatar avatar-admin" : "user-avatar")" aria-hidden="true">@Initials(u)</span>
+                                    <span class="name">@DisplayName(u)</span>
+                                    @if (u.UserId == me)
+                                    {
+                                        <span class="you-tag">You</span>
+                                    }
+                                </span>
+                            </td>
+                            <td class="muted">@u.Username</td>
+                            <td><span class="@(u.Admin ? "role-pill role-admin" : "role-pill")">@(u.Admin ? "Admin" : "User")</span></td>
+                            <td class="num user-actions">
+                                <div class="row-menu">
+                                    <button type="button" class="row-menu-button" aria-haspopup="menu" aria-expanded="@(openMenu == u.UserId ? "true" : "false")"
+                                            title="@($"Actions for {u.Username}")" @onclick="@(() => ToggleMenu(u.UserId))">⋯</button>
+                                    @if (openMenu == u.UserId)
+                                    {
+                                        <div class="row-menu-list" role="menu">
+                                            @if (u.UserId == me)
+                                            {
+                                                <div class="row-menu-note">You can't change your own role.</div>
+                                            }
+                                            else if (u.Admin)
+                                            {
+                                                <button type="button" role="menuitem" class="row-menu-item" disabled="@(busy || admins <= 1)"
+                                                        title="@(admins <= 1 ? "The last admin can't be demoted" : "")" @onclick="@(() => RunAsync(() => SetRoleAsync(u, false)))">
+                                                    <FluentIcon Value="@(new Icons.Regular.Size16.ArrowDown())" Color="Color.Custom" CustomColor="currentColor" /> Remove admin
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" role="menuitem" class="row-menu-item" disabled="@busy" @onclick="@(() => RunAsync(() => SetRoleAsync(u, true)))">
+                                                    <FluentIcon Value="@(new Icons.Regular.Size16.ArrowUp())" Color="Color.Custom" CustomColor="currentColor" /> Make admin
+                                                </button>
+                                            }
+                                            <button type="button" role="menuitem" class="row-menu-item" @onclick="@(() => RunAsync(() => ResetAsync(u)))">
+                                                <FluentIcon Value="@(new Icons.Regular.Size16.Key())" Color="Color.Custom" CustomColor="currentColor" /> Reset password
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
 
 @code {
     private List<UserRow>? users;
     private NewUser nu = new();
+    private bool showAdd;
+    private string search = "";
+    private string role = "all"; // all | admin | user
+    private int me;
+    private bool busy;
+    private int? openMenu; // user id whose "..." menu is open
 
-    protected override async Task OnInitializedAsync() => users = await ListUsers.Handle();
+    private void ToggleMenu(int userId) => openMenu = openMenu == userId ? null : userId;
+
+    /// Close the menu first, then run the action (which may open a confirmation dialog).
+    private async Task RunAsync(Func<Task> action)
+    {
+        openMenu = null;
+        await action();
+    }
+    [CascadingParameter] private Task<AuthenticationState> Auth { get; set; } = default!;
+
+    private List<UserRow> Shown => (users ?? [])
+        .Where(u => role == "all" || u.Admin == (role == "admin"))
+        .Where(u => search.Length == 0
+                    || u.Username.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || $"{u.Firstname} {u.Lastname}".Contains(search, StringComparison.OrdinalIgnoreCase))
+        .OrderBy(u => DisplayName(u)).ToList();
+
+    /// Names are stored as typed (some ALL CAPS); show them in one readable case.
+    private static string DisplayName(UserRow u)
+    {
+        var full = $"{u.Firstname} {u.Lastname}".Trim();
+        if (full.Length == 0) return u.Username;
+        full = string.Join(' ', full.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(full.ToLowerInvariant());
+    }
+
+    private static string Initials(UserRow u)
+    {
+        var parts = new[] { u.Firstname, u.Lastname }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => char.ToUpperInvariant(p.Trim()[0]));
+        var initials = string.Concat(parts);
+        return initials.Length > 0 ? initials : u.Username[..Math.Min(2, u.Username.Length)];
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        me = (await Auth).User.UserId();
+        users = await ListUsers.Handle();
+    }
+
+    private async Task SetRoleAsync(UserRow u, bool admin)
+    {
+        var name = DisplayName(u);
+        var message = admin
+            ? $"Make {name} ({u.Username}) an admin? They get the admin-only pages (Users, New JIGs, Move items) and can delete JIGs. It takes effect the next time they sign in."
+            : $"Remove admin from {name} ({u.Username})? They become a normal user and lose the admin-only pages. It takes effect the next time they sign in.";
+        var dialog = await Dialogs.ShowConfirmationAsync(message, admin ? "Make admin" : "Remove admin", "Cancel", admin ? "Make admin" : "Remove admin");
+        if ((await dialog.Result).Cancelled) return;
+        busy = true;
+        try
+        {
+            var error = await SetAdmin.Handle(u.UserId, admin, me);
+            if (error is not null) { Toast.ShowError(error); return; }
+            Toast.ShowSuccess(admin ? $"{name} is now an admin." : $"{name} is now a normal user.");
+            users = await ListUsers.Handle();
+        }
+        finally { busy = false; }
+    }
 
     private async Task AddAsync()
     {
@@ -60,6 +208,7 @@
         if (error is not null) { Toast.ShowError(error); return; }
         Toast.ShowSuccess($"User {nu.Username} added.");
         nu = new();
+        showAdd = false;
         users = await ListUsers.Handle();
     }
 

@@ -16,7 +16,16 @@
 </div>
 
 <h1 class="page-title">Sticker Requests <span class="muted">· @section</span></h1>
-<p class="muted" style="margin:-4px 0 12px">Print them in <strong>PrintLabel → JIG Sticker</strong> (QR <code>TRCJIG|id</code> + control no, part code, part name). After printing, PrintLabel asks to mark them Printed here; you can also mark them below.</p>
+<p class="page-intro">Requests for new or replacement QR stickers. Print the pending ones, then mark them printed.</p>
+<p class="muted" style="margin:-4px 0 12px">Tick requests and click <strong>Print stickers</strong>: the labels open in a new tab for the RING label printer (QR <code>TRCJIG|id</code> + control no, part code, part name). After they print, mark them printed here.</p>
+
+@if (justPrinted.Count > 0)
+{
+    <FluentMessageBar Intent="MessageIntent.Info" AllowDismiss="true" OnDismissed="@(() => justPrinted.Clear())" Style="margin-bottom:12px">
+        Stickers for @justPrinted.Count request(s) opened in a new tab. Did they print OK?
+        <FluentButton Appearance="Appearance.Accent" Style="margin-left:12px" OnClick="MarkJustPrintedAsync">Mark @justPrinted.Count printed</FluentButton>
+    </FluentMessageBar>
+}
 
 @if (rows is null && notInstalled)
 {
@@ -40,13 +49,21 @@ else
     }
     else if (Filtered.Count == 0)
     {
-        <p class="muted" style="margin-top:16px">@(status == StickerRequests.Pending ? "No pending sticker requests." : "Nothing here.")</p>
+        <div class="empty-state" style="margin-top:16px"><FluentIcon Value="@(new Icons.Regular.Size24.CheckmarkCircle())" Color="Color.Custom" CustomColor="currentColor" /> @(status == StickerRequests.Pending ? "No stickers waiting to be printed." : "Nothing here.")</div>
     }
     else
     {
         <div class="bulk-bar">
             <FluentCheckbox Value="@AllSelected" ValueChanged="@(v => ToggleAll(v))" Label="@($"Select all ({Filtered.Count})")" />
             <span class="muted">@selected.Count selected</span>
+            @if (selected.Count > 0)
+            {
+                <a class="print-link" href="@PrintUrl" target="_blank" @onclick="RememberPrinted">🖨 Print stickers (@selected.Count)</a>
+            }
+            else
+            {
+                <span class="print-link disabled">🖨 Print stickers</span>
+            }
             @if (status is StickerRequests.Pending or All)
             {
                 <FluentButton Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size16.Print())" Disabled="@(SelectedIn(StickerRequests.Pending) == 0)"
@@ -124,6 +141,27 @@ else
     private bool AllSelected => Filtered.Count > 0 && Filtered.All(r => selected.Contains(r.RequestId));
     private int SelectedIn(string s) => (rows ?? []).Count(r => r.Status == s && selected.Contains(r.RequestId));
     private int CountFor(string tab) => tab == All ? counts.Values.Sum() : counts.GetValueOrDefault(tab);
+
+    // Print page for the selected requests' JIGs (opens in a new tab); then offer to mark exactly those printed.
+    private readonly List<int> justPrinted = [];
+
+    private string PrintUrl => "/stickers/print?jigs=" + string.Join(",",
+        (rows ?? []).Where(r => selected.Contains(r.RequestId)).Select(r => r.JigId).Distinct());
+
+    private void RememberPrinted()
+    {
+        justPrinted.Clear();
+        justPrinted.AddRange((rows ?? []).Where(r => selected.Contains(r.RequestId) && r.Status == StickerRequests.Pending).Select(r => r.RequestId));
+    }
+
+    private async Task MarkJustPrintedAsync()
+    {
+        var changed = await SetStatus.Handle(justPrinted.ToList(), StickerRequests.Printed, (await Auth).User.UserId());
+        Toast.ShowSuccess($"{changed} request(s) marked printed.");
+        justPrinted.Clear();
+        selected.Clear();
+        await LoadAsync();
+    }
 
     private string ExportUrl =>
         $"/stickers/export?status={(status == All ? "" : status)}&section={Uri.EscapeDataString(Lookups.SectionOrNull(section) ?? "")}";

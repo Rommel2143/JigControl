@@ -28,6 +28,30 @@ public static class JigAttachments
 
     /// MySQL "table doesn't exist": the 002 migration has not been run yet.
     internal static bool IsMissingTable(MySqlException ex) => ex.ErrorCode == MySqlErrorCode.NoSuchTable;
+
+    /// Checks an extra photo / PDF upload. Kind comes from the file type: images become extra photos, PDFs documents.
+    /// Shared with Robot Attachment files.
+    public static async Task<(string Kind, string Ext, string? Error)> CheckFileAsync(Stream content, string originalName, string contentType, long size, CancellationToken ct = default)
+    {
+        var ext = Path.GetExtension(originalName).ToLowerInvariant();
+        var isPdf = ext == ".pdf" && contentType is "" or "application/pdf" or "application/x-pdf" or "application/octet-stream";
+        var isImage = PhotoStorage.AllowedExtensions.Contains(ext) && contentType.StartsWith("image/");
+        if (!isPdf && !isImage) return ("", ext, "Only images (JPG, PNG, WEBP, GIF) and PDF files are allowed.");
+        if (isPdf && !await LooksLikePdfAsync(content, ct)) return ("", ext, $"{Path.GetFileName(originalName)} is not a valid PDF file.");
+        if (isImage && size > PhotoStorage.MaxBytes) return ("", ext, "The photo is larger than 10 MB.");
+        if (isPdf && size > MaxPdfBytes) return ("", ext, "The PDF is larger than 20 MB.");
+        return (isPdf ? Pdf : Image, ext, null);
+    }
+
+    /// PDF files start with "%PDF"; rewinds the stream after peeking (uploads arrive as seekable streams).
+    private static async Task<bool> LooksLikePdfAsync(Stream content, CancellationToken ct)
+    {
+        if (!content.CanSeek) return true;
+        var head = new byte[4];
+        var read = await content.ReadAsync(head, ct);
+        content.Position = 0;
+        return read == 4 && head is [(byte)'%', (byte)'P', (byte)'D', (byte)'F'];
+    }
 }
 
 public sealed class ListJigAttachmentsHandler(IDbConnectionFactory db)
@@ -61,14 +85,9 @@ public sealed class AddJigAttachmentHandler(IDbConnectionFactory db, PhotoStorag
     /// Returns the new attachment, or an error message.
     public async Task<(JigAttachment? Attachment, string? Error)> Handle(int jigId, Stream content, string originalName, string contentType, long size, int userId, CancellationToken ct = default)
     {
-        var ext = Path.GetExtension(originalName).ToLowerInvariant();
-        var isPdf = ext == ".pdf" && contentType is "" or "application/pdf" or "application/x-pdf" or "application/octet-stream";
-        var isImage = PhotoStorage.AllowedExtensions.Contains(ext) && contentType.StartsWith("image/");
-        if (!isPdf && !isImage) return (null, "Only images (JPG, PNG, WEBP, GIF) and PDF files are allowed.");
-        if (isPdf && !await LooksLikePdfAsync(content, ct)) return (null, $"{Path.GetFileName(originalName)} is not a valid PDF file.");
-        if (isImage && size > PhotoStorage.MaxBytes) return (null, "The photo is larger than 10 MB.");
-        if (isPdf && size > JigAttachments.MaxPdfBytes) return (null, "The PDF is larger than 20 MB.");
-        var kind = isPdf ? JigAttachments.Pdf : JigAttachments.Image;
+        var (kind, ext, invalid) = await JigAttachments.CheckFileAsync(content, originalName, contentType, size, ct);
+        if (invalid is not null) return (null, invalid);
+        var isPdf = kind == JigAttachments.Pdf;
         var limit = isPdf ? JigAttachments.MaxPdfs : JigAttachments.MaxImages;
 
         using var con = await db.OpenAsync(ct);
@@ -116,16 +135,6 @@ public sealed class AddJigAttachmentHandler(IDbConnectionFactory db, PhotoStorag
             storage.Delete(fileUrl);
             throw;
         }
-    }
-
-    /// PDF files start with "%PDF"; rewinds the stream after peeking (uploads arrive as seekable streams).
-    private static async Task<bool> LooksLikePdfAsync(Stream content, CancellationToken ct)
-    {
-        if (!content.CanSeek) return true;
-        var head = new byte[4];
-        var read = await content.ReadAsync(head, ct);
-        content.Position = 0;
-        return read == 4 && head is [(byte)'%', (byte)'P', (byte)'D', (byte)'F'];
     }
 }
 

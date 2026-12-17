@@ -1,0 +1,22 @@
+@* Small completion ring for a section tile: track + arc, % in the middle. Red arc when JIGs are missing. *@
+<svg class="viz mini-ring" viewBox="0 0 64 64" role="img" aria-label="@($"{Percentage}% scanned")">
+    <circle cx="32" cy="32" r="@R" class="ring-track" />
+    @if (Percentage > 0)
+    {
+        <circle cx="32" cy="32" r="@R" class="@(Alert ? "ring-arc arc-alert" : "ring-arc")" transform="rotate(-90 32 32)"
+                stroke-dasharray="@($"{F(Arc)} {F(Circumference)}")" style="--arc:@F(Arc)" />
+    }
+    <text x="32" y="36" class="mini-ring-value" text-anchor="middle">@Short</text>
+</svg>
+
+@code {
+    [Parameter] public double Percentage { get; set; }
+    [Parameter] public bool Alert { get; set; }
+
+    private const double R = 26;
+    private static double Circumference => 2 * Math.PI * R;
+    private double Arc => Math.Clamp(Percentage, 0, 100) / 100 * Circumference;
+    private string Short => Percentage >= 100 ? "100%" : Math.Floor(Percentage).ToString("0") + "%";
+
+    private static string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}

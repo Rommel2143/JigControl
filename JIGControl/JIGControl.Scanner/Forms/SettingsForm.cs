@@ -5,8 +5,9 @@ namespace JIGControl.Scanner.Forms;
 /// can still be saved (e.g. setting up a station while the server is down).
 public sealed class SettingsForm : Form
 {
-    private readonly TextBox _apiUrl = new() { Dock = DockStyle.Top, Font = new Font("Segoe UI", 12f) };
-    private readonly ComboBox _section = new() { Dock = DockStyle.Top, Font = new Font("Segoe UI", 12f), DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly InputBox _apiUrlBox = new();
+    private TextBox _apiUrl => _apiUrlBox.Box;
+    private readonly ComboBox _section = new() { Dock = DockStyle.Top, Font = Theme.Input, DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly Label _error = new() { Dock = DockStyle.Top, ForeColor = Theme.ErrorText, AutoSize = false, Height = 44 };
     private readonly Button _save = Theme.PrimaryButton("Save settings");
 
@@ -23,18 +24,10 @@ public sealed class SettingsForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(420, 330);
-        BackColor = Color.White;
+        ClientSize = new Size(480, 400);
+        BackColor = Theme.Surface;
 
-        var header = new Panel { Dock = DockStyle.Top, Height = 70, BackColor = Theme.Brand };
-        header.Controls.Add(new Label
-        {
-            Text = "Station settings",
-            ForeColor = Color.White,
-            Font = Theme.Title,
-            Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleCenter,
-        });
+        var header = Theme.DialogHeader("Station settings", "Which server and section this PC uses");
 
         _certificateThumbprint = current.CertificateThumbprint;
         _apiUrl.Text = current.ApiUrl;
@@ -44,11 +37,12 @@ public sealed class SettingsForm : Form
         _error.ForeColor = message is null ? Theme.ErrorText : Theme.Muted;
 
         _save.Dock = DockStyle.Top;
+        _save.Height = 44;
         _save.Click += async (_, _) => await SaveAsync();
         AcceptButton = _save;
 
         // Docked Top controls stack in reverse order of adding.
-        var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(32, 16, 32, 16) };
+        var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(28, 12, 28, 16), BackColor = Theme.Surface };
         body.Controls.AddRange(
         [
             _save,
@@ -56,7 +50,7 @@ public sealed class SettingsForm : Form
             _section,
             Caption("Section of this station"),
             Gap(),
-            _apiUrl,
+            _apiUrlBox,
             Caption("Web app address (e.g. https://jigmonitoring.ptrci.local)"),
         ]);
 
@@ -65,7 +59,7 @@ public sealed class SettingsForm : Form
         Shown += (_, _) => (_apiUrl.Text.Length == 0 ? (Control)_apiUrl : _section).Focus();
     }
 
-    private static Label Caption(string text) => new() { Text = text, Dock = DockStyle.Top, Height = 24, ForeColor = Theme.Muted };
+    private static Label Caption(string text) => Theme.Caption(text);
 
     private static Panel Gap(int height = 8) => new() { Dock = DockStyle.Top, Height = height };
 

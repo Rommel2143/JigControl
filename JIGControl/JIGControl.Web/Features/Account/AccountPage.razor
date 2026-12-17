@@ -7,6 +7,7 @@
 <PageTitle>Account</PageTitle>
 
 <h1 class="page-title">Account settings</h1>
+<p class="page-intro">Change your name or password.</p>
 
 <div class="three-col">
     <FluentCard>
@@ -23,7 +24,7 @@
         <h2 class="card-title">Change password</h2>
         <FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
             <FluentTextField @bind-Value="current" Label="Current password" TextFieldType="TextFieldType.Password" Style="width:100%" />
-            <FluentTextField @bind-Value="next" Label="New password" TextFieldType="TextFieldType.Password" Style="width:100%" />
+            <FluentTextField @bind-Value="next" Label="New password" TextFieldType="TextFieldType.Password" Minlength="Passwords.MinLength" Placeholder="@Passwords.Hint" Style="width:100%" />
             <FluentTextField @bind-Value="confirm" Label="Confirm new password" TextFieldType="TextFieldType.Password" Style="width:100%" />
             <FluentButton Appearance="Appearance.Accent" OnClick="ChangePasswordAsync">Change password</FluentButton>
         </FluentStack>
@@ -56,6 +57,11 @@
         if (string.IsNullOrEmpty(next) || next != confirm)
         {
             Toast.ShowWarning("New passwords are empty or do not match.");
+            return;
+        }
+        if (Passwords.Check(next) is { } tooShort)
+        {
+            Toast.ShowWarning(tooShort);
             return;
         }
         if (await ChangePassword.Handle(userId, current, next))

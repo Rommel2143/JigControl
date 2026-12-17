@@ -22,6 +22,8 @@
             <g>
                 <line x1="@L" x2="@(W - Rt)" y1="@F(Y(Expected))" y2="@F(Y(Expected))" class="target" />
                 <text x="@(W - Rt)" y="@F(Y(Expected) - 6)" class="axis-strong" text-anchor="end">Expected @Expected</text>
+                <line x1="@L" x2="@F(X(days))" y1="@F(Y(Pace(1)))" y2="@F(Y(Pace(days)))" class="pace-line" />
+                <text x="@F(X(days) - 4)" y="@F(Y(Pace(days)) + 16)" class="axis" text-anchor="end">Even pace</text>
             </g>
         }
 
@@ -59,6 +61,11 @@
             {
                 <span>@perDay[hd] scanned that day</span>
                 <span>@cum[hd] of @Expected so far · @(Expected == 0 ? 0 : Math.Round(cum[hd] * 100.0 / Expected, 1))%</span>
+                @if (Expected > 0)
+                {
+                    var gap = cum[hd] - (int)Math.Round(Pace(hd));
+                    <span class="muted">@(gap >= 0 ? $"{gap} ahead of" : $"{-gap} behind") even pace (@Math.Round(Pace(hd)))</span>
+                }
             }
             else
             {
@@ -82,7 +89,10 @@
 
     private double Step => (W - L - Rt) / (double)Math.Max(1, days - 1);
     private double X(int d) => L + (d - 1) * Step;
-    private double Y(int v) => H - B - (max == 0 ? 0 : v * (H - T - B) / (double)max);
+    private double Y(double v) => H - B - (max == 0 ? 0 : v * (H - T - B) / max);
+
+    /// Scans needed by the end of day d to finish exactly on the last day at a constant rate.
+    private double Pace(int d) => Expected * d / (double)days;
 
     protected override void OnParametersSet()
     {

@@ -1,0 +1,33 @@
+@using JIGControl.Web.Features.Jigs
+@* One Robot Attachment as a card (same look as the JIG card). The whole card links to its page. *@
+<a class="jig-card" href="@($"/robots/{Robot.RobotId}")" style="--status:@StatusBadge.ColorFor(Robot.Status)">
+    <div class="jig-card-media">
+        <div class="jig-card-placeholder">
+            <FluentIcon Value="@(new Icons.Regular.Size24.Bot())" Width="36px" Color="Color.Custom" CustomColor="currentColor" />
+            <span>@(Robot.PhotoSrc is null ? "No photo" : "Photo unavailable")</span>
+        </div>
+        @if (Robot.PhotoSrc is string src)
+        {
+            <img src="@src" alt="@Robot.ControlNo" loading="lazy" onerror="this.remove()" />
+        }
+        <span class="jig-card-status"><span class="dot"></span>@(Robot.Status ?? "No status")</span>
+        @if (ShowSection)
+        {
+            <span class="jig-card-section">@Robot.Section</span>
+        }
+    </div>
+    <div class="jig-card-body">
+        <div class="jig-card-control">@Robot.ControlNo</div>
+        <div class="jig-card-name" title="@Robot.Partname">@Robot.Partname</div>
+        <div class="jig-card-code">@Robot.Partcode</div>
+    </div>
+    <div class="jig-card-foot">
+        <span>@(Robot.MovedAt is DateTime m ? $"Moved from JIGs {m:MMM d, yyyy}" : $"Updated {Robot.Updatestamp:MMM d, yyyy}")</span>
+        <span class="jig-card-qr">Robot Attachment</span>
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public RobotItem Robot { get; set; } = default!;
+    [Parameter] public bool ShowSection { get; set; }
+}

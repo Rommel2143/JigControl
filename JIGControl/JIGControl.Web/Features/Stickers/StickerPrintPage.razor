@@ -1,0 +1,76 @@
+@page "/stickers/print"
+@layout EmptyLayout
+@attribute [Authorize(Roles = AppClaims.AdminRole)]
+@attribute [ExcludeFromInteractiveRouting]
+@inject StickerLabelsHandler Labels
+
+@* JIG QR stickers for the label printer (RING 4012PLM+ through its Windows driver): one row of labels per printed
+   page (1-4 columns across the liner), page size = columns x label width + gaps, by label height. The toolbar (screen only) sets label size and margins, remembered in this browser;
+   labels.js applies them and shrinks long text to fit. Open with /stickers/print?jigs=1088,1089 *@
+
+<PageTitle>Print JIG stickers</PageTitle>
+<HeadContent>
+    <link rel="stylesheet" href="@Assets["labels.css"]" />
+</HeadContent>
+
+<div class="label-toolbar">
+    <strong>@labels.Count sticker@(labels.Count == 1 ? "" : "s")</strong>
+    <span class="sep"></span>
+    <label>Profile <select id="lbl-profile"><option value="">(unsaved)</option></select></label>
+    <button type="button" id="lbl-save" class="label-tool-btn" title="Save these sizes as a profile">Save</button>
+    <button type="button" id="lbl-delete" class="label-tool-btn" title="Delete the selected profile" disabled>Delete</button>
+    <span class="sep"></span>
+    <label>Width <input type="number" id="lbl-w" min="10" max="106" step="0.5" /> mm</label>
+    <label>Height <input type="number" id="lbl-h" min="10" max="300" step="0.5" /> mm</label>
+    <span class="sep"></span>
+    <label>Columns <select id="lbl-cols"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+    <label>gap between <input type="number" id="lbl-gap" min="0" max="20" step="0.5" /> mm</label>
+    <span class="sep"></span>
+    <label>Margins: top <input type="number" id="lbl-mt" min="0" max="20" step="0.5" /></label>
+    <label>right <input type="number" id="lbl-mr" min="0" max="20" step="0.5" /></label>
+    <label>bottom <input type="number" id="lbl-mb" min="0" max="20" step="0.5" /></label>
+    <label>left <input type="number" id="lbl-ml" min="0" max="20" step="0.5" /> mm</label>
+    <button type="button" id="lbl-print" class="label-print-btn" @(labels.Count == 0 ? "disabled" : null)>Print</button>
+    <div class="label-hint">
+        Page = one row of labels: <b id="lbl-page">-</b>. In the print dialog choose the <b>RING 4012PLM+</b>, paper size = this page size, margins <b>None</b>, scale <b>100%</b>.
+        Sizes and profiles are saved in this browser.
+    </div>
+</div>
+
+@if (labels.Count == 0)
+{
+    <p class="label-empty">No JIGs to print.</p>
+}
+
+<div class="label-sheet">
+    @foreach (var l in labels)
+    {
+        <div class="label">
+            <svg class="label-qr" viewBox="0 0 @l.Qr.Size @l.Qr.Size" shape-rendering="crispEdges" role="img" aria-label="@l.QrText">
+                <rect width="@l.Qr.Size" height="@l.Qr.Size" fill="#fff" />
+                <path d="@l.Qr.Path" fill="#000" />
+            </svg>
+            <div class="label-text">
+                <div class="label-control fit" data-min="5">@l.ControlNo</div>
+                <div class="label-code fit" data-min="4">@l.Partcode</div>
+                <div class="label-name">@l.Partname</div>
+            </div>
+        </div>
+    }
+</div>
+
+@((MarkupString)$"<script src=\"{Assets["labels.js"]}\"></script>")
+
+@code {
+    /// Comma-separated JIG ids, e.g. ?jigs=1088,1089.
+    [SupplyParameterFromQuery(Name = "jigs")] private string? Jigs { get; set; }
+
+    private List<StickerLabel> labels = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var ids = (Jigs ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => int.TryParse(s, out var id) ? id : 0).Where(id => id > 0).Distinct().Take(500).ToList();
+        labels = await Labels.Handle(ids);
+    }
+}

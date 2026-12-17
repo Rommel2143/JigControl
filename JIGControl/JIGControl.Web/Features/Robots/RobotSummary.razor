@@ -1,0 +1,76 @@
+@using JIGControl.Web.Features.Admin
+@* Quick dashboard above the Robot Attachment list: KPI tiles, status donut (same status colors as the main
+   dashboard) and count per section. Computed from the loaded list, so it follows the section dropdown. *@
+<div class="kpi-row">
+    <FluentCard Class="kpi">
+        <div class="kpi-label">Robot Attachments</div>
+        <div class="kpi-value">@total</div>
+        <div class="muted">@SectionCount section@(SectionCount == 1 ? "" : "s")</div>
+    </FluentCard>
+    <FluentCard Class="kpi">
+        <div class="kpi-label">With a photo · @Pct(withPhoto)%</div>
+        <div class="kpi-value">@withPhoto</div>
+        <div class="bar-track" title="@($"{withPhoto} of {total} have a main photo")"><div class="bar-fill" style="width:@Pct(withPhoto)%"></div></div>
+    </FluentCard>
+    <FluentCard Class="kpi">
+        <div class="kpi-label">Moved from JIG list</div>
+        <div class="kpi-value">@moved</div>
+        <div class="muted">@(total - moved) added here@(lastMoved is DateTime d ? $" · last move {d:MMM d}" : "")</div>
+    </FluentCard>
+    <FluentCard Class="@(notAvailable > 0 ? "kpi kpi-warn" : "kpi")">
+        <div class="kpi-label">Not available</div>
+        <div class="kpi-value">@notAvailable</div>
+        <div class="muted">in use, under repair, for modification or other</div>
+    </FluentCard>
+</div>
+
+@if (total > 0)
+{
+    <div class="two-col" style="margin:16px 0">
+        <FluentCard>
+            <h2 class="card-title">By status</h2>
+            <DonutChart Items="statuses" Center="robot attachments" />
+        </FluentCard>
+        <FluentCard>
+            <h2 class="card-title">By section <span class="muted">· click a section to filter</span></h2>
+            <div class="rank-list">
+                @foreach (var s in sections)
+                {
+                    var name = s.Label;
+                    <div class="rank-row rank-action" title="@($"{s.Label}: {s.Count}")" @onclick="@(() => OnSection.InvokeAsync(name))">
+                        <span class="rank-label">@s.Label</span>
+                        <div class="rank-track"><div class="rank-fill" style="width:@F(s.Count * 100.0 / maxSection)%"></div></div>
+                        <span class="rank-value">@s.Count</span>
+                    </div>
+                }
+            </div>
+        </FluentCard>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public List<RobotItem> Items { get; set; } = [];
+    [Parameter] public EventCallback<string> OnSection { get; set; }
+
+    private int total, withPhoto, moved, notAvailable, maxSection = 1;
+    private DateTime? lastMoved;
+    private List<LabelCount> statuses = [], sections = [];
+    private int SectionCount => sections.Count;
+
+    protected override void OnParametersSet()
+    {
+        total = Items.Count;
+        withPhoto = Items.Count(r => !string.IsNullOrEmpty(r.ImageUrl));
+        moved = Items.Count(r => r.FormerJigId is not null);
+        lastMoved = Items.Max(r => r.MovedAt);
+        notAvailable = Items.Count(r => r.Status != Lookups.JigStatuses[0]);
+        statuses = Items.GroupBy(r => string.IsNullOrWhiteSpace(r.Status) ? "No status" : r.Status!)
+            .Select(g => new LabelCount(g.Key, g.Count())).ToList();
+        sections = Items.GroupBy(r => r.Section).Select(g => new LabelCount(g.Key, g.Count()))
+            .OrderByDescending(s => s.Count).ThenBy(s => s.Label).ToList();
+        maxSection = Math.Max(1, sections.Select(s => s.Count).DefaultIfEmpty(0).Max());
+    }
+
+    private int Pct(int n) => total == 0 ? 0 : (int)Math.Round(n * 100.0 / total);
+    private static string F(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}
